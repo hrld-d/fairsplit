@@ -12,6 +12,7 @@ const FILTERS = [
   "Restaurant",
   "Activity",
   "Product",
+  "Rental",
   "Other",
 ];
 

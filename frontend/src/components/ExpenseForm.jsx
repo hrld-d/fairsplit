@@ -2,6 +2,10 @@
 import { CATEGORIES, PAYMENT_METHODS } from "../config/constants";
 
 export default function ExpenseForm({
+  rentalStartDate,
+  setRentalStartDate,
+  rentalEndDate,
+  setRentalEndDate,
   editingId,
   friends = [],
   title,
@@ -54,21 +58,55 @@ export default function ExpenseForm({
           <h3 className="text-white font-semibold">
             {selectedListing.title}
           </h3>
+
           {selectedListing.location && (
             <p className="text-xs text-slate-400 mt-1">
               {selectedListing.location}
             </p>
           )}
+
           {selectedListing.description && (
             <p className="text-sm text-slate-300 mt-2">
               {selectedListing.description}
             </p>
           )}
+
           <p className="text-sm text-indigo-300 mt-2">
             ₱{Number(selectedListing.price || 0).toLocaleString("en-PH", {
               minimumFractionDigits: 2,
             })}
           </p>
+
+          {selectedListing.listing_type === "rental" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Rental Start Date
+                </label>
+                <input
+                  type="date"
+                  value={rentalStartDate}
+                  onChange={(e) => setRentalStartDate(e.target.value)}
+                  required
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Rental End Date
+                </label>
+                <input
+                  type="date"
+                  min={rentalStartDate || undefined}
+                  value={rentalEndDate}
+                  onChange={(e) => setRentalEndDate(e.target.value)}
+                  required
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 

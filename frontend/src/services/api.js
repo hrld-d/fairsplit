@@ -6,10 +6,11 @@ import {
   FRIEND_REQUESTS_API,
   NOTIFICATIONS_API,
   LISTINGS_API,
-  PAYMENT_ACCOUNTS_API,
 } from "../config/constants";
 
-const PAYMENTS_API = `${EXPENSES_API.replace("/expenses", "")}/payments`;
+const BASE_API = EXPENSES_API.replace("/expenses", "");
+const PAYMENT_ACCOUNTS_API = `${BASE_API}/payment-accounts`;
+const PAYMENTS_API = `${BASE_API}/payments`;
 
 function authHeaders(token, extra = {}) {
   return {
@@ -18,137 +19,127 @@ function authHeaders(token, extra = {}) {
   };
 }
 
-export async function loginUser({ email, password }) {
+async function handleResponse(res, fallbackMessage) {
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.message || fallbackMessage);
+  }
+
+  return data;
+}
+
+export async function loginUser(credentials) {
   const res = await fetch(`${AUTH_API}/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(credentials),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Login failed.");
-  return data;
+
+  return handleResponse(res, "Login failed.");
 }
 
-export async function registerUser({
-  username,
-  email,
-  password,
-  accountType,
-  businessName,
-  businessType,
-  businessAddress,
-  contactNumber,
-  description,
-}) {
+export async function registerUser(userData) {
   const res = await fetch(`${AUTH_API}/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username,
-      email,
-      password,
-      accountType,
-      businessName,
-      businessType,
-      businessAddress,
-      contactNumber,
-      description,
-    }),
+    body: JSON.stringify(userData),
   });
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Registration failed.");
-  return data;
+  return handleResponse(res, "Registration failed.");
 }
 
 export async function getFriends(token) {
-  const res = await fetch(FRIENDS_API, { headers: authHeaders(token) });
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(data.message || "Failed to load friends.");
-    err.status = res.status;
-    throw err;
-  }
-  return Array.isArray(data) ? data : [];
+  const res = await fetch(FRIENDS_API, {
+    headers: authHeaders(token),
+  });
+
+  return handleResponse(res, "Failed to load friends.");
 }
 
-export async function addFriendByUsername(token, username) {
+export async function addFriend(token, username) {
   const res = await fetch(FRIENDS_API, {
     method: "POST",
-    headers: authHeaders(token, { "Content-Type": "application/json" }),
+    headers: authHeaders(token, {
+      "Content-Type": "application/json",
+    }),
     body: JSON.stringify({ username }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Could not add friend.");
-  return data;
+
+  return handleResponse(res, "Failed to add friend.");
 }
 
-export async function removeFriend(token, friendId) {
+export async function deleteFriend(token, friendId) {
   const res = await fetch(`${FRIENDS_API}/${friendId}`, {
     method: "DELETE",
     headers: authHeaders(token),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to remove friend.");
-  return data;
+
+  return handleResponse(res, "Failed to remove friend.");
 }
 
-export async function getExpenses(token, { search, category, status }) {
-  const params = new URLSearchParams({ search, category, status });
-  const res = await fetch(`${EXPENSES_API}?${params.toString()}`, {
+export async function getIncomingRequests(token) {
+  const res = await fetch(`${FRIEND_REQUESTS_API}/incoming`, {
     headers: authHeaders(token),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(data.message || "Failed to load expenses.");
-    err.status = res.status;
-    throw err;
-  }
-  return Array.isArray(data) ? data : [];
+
+  return handleResponse(res, "Failed to load friend requests.");
 }
 
-export async function saveExpense(token, payload, editingId = null) {
-  const url = editingId ? `${EXPENSES_API}/${editingId}` : EXPENSES_API;
-  const method = editingId ? "PUT" : "POST";
+export async function respondToFriendRequest(token, requestId, action) {
+  const res = await fetch(
+    `${FRIEND_REQUESTS_API}/${requestId}/${action}`,
+    {
+      method: "PATCH",
+      headers: authHeaders(token),
+    }
+  );
+
+  return handleResponse(res, "Failed to respond to friend request.");
+}
+
+export async function getNotifications(token) {
+  const res = await fetch(NOTIFICATIONS_API, {
+    headers: authHeaders(token),
+  });
+
+  return handleResponse(res, "Failed to load notifications.");
+}
+
+export async function markNotificationRead(token, notificationId) {
+  const res = await fetch(
+    `${NOTIFICATIONS_API}/${notificationId}/read`,
+    {
+      method: "PATCH",
+      headers: authHeaders(token),
+    }
+  );
+
+  return handleResponse(res, "Failed to update notification.");
+}
+
+export async function getExpenses(token) {
+  const res = await fetch(EXPENSES_API, {
+    headers: authHeaders(token),
+  });
+
+  return handleResponse(res, "Failed to load expenses.");
+}
+
+export async function saveExpense(token, expense, expenseId = null) {
+  const url = expenseId
+    ? `${EXPENSES_API}/${expenseId}`
+    : EXPENSES_API;
+
   const res = await fetch(url, {
-    method,
-    headers: authHeaders(token, { "Content-Type": "application/json" }),
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Could not save expense.");
-  return data;
-}
-
-export async function createTestCheckout(token, expenseId, shareId) {
-  const res = await fetch(`${PAYMENTS_API}/test/checkout`, {
-    method: "POST",
-    headers: authHeaders(token, { "Content-Type": "application/json" }),
-    body: JSON.stringify({ expenseId, shareId }),
+    method: expenseId ? "PUT" : "POST",
+    headers: authHeaders(token, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify(expense),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to start checkout.");
-  }
-
-  return data;
-}
-
-export async function completeTestCheckout(token, paymentId) {
-  const res = await fetch(`${PAYMENTS_API}/test/${paymentId}/complete`, {
-    method: "POST",
-    headers: authHeaders(token),
-  });
-
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Test payment failed.");
-  }
-
-  return data;
+  return handleResponse(res, "Failed to save expense.");
 }
 
 export async function deleteExpenseById(token, expenseId) {
@@ -156,51 +147,8 @@ export async function deleteExpenseById(token, expenseId) {
     method: "DELETE",
     headers: authHeaders(token),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to delete expense.");
-  return data;
-}
 
-export async function getIncomingRequests(token) {
-  const res = await fetch(`${FRIEND_REQUESTS_API}/incoming`, {
-    headers: authHeaders(token),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(data.message || "Failed to load requests.");
-    err.status = res.status;
-    throw err;
-  }
-  return Array.isArray(data) ? data : [];
-}
-
-export async function respondToFriendRequest(token, requestId, action) {
-  const res = await fetch(`${FRIEND_REQUESTS_API}/${requestId}/${action}`, {
-    method: "PATCH",
-    headers: authHeaders(token),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || `Could not ${action} request.`);
-  return data;
-}
-
-export async function getNotifications(token) {
-  const res = await fetch(NOTIFICATIONS_API, { headers: authHeaders(token) });
-  const data = await res.json();
-  if (!res.ok) {
-    const err = new Error(data.message || "Failed to load notifications.");
-    err.status = res.status;
-    throw err;
-  }
-  return Array.isArray(data) ? data : [];
-}
-
-export async function markNotificationRead(token, id) {
-  const res = await fetch(`${NOTIFICATIONS_API}/${id}/read`, {
-    method: "PATCH",
-    headers: authHeaders(token),
-  });
-  if (!res.ok) throw new Error("Failed to mark notification as read.");
+  return handleResponse(res, "Failed to delete expense.");
 }
 
 export async function getListings(token) {
@@ -208,15 +156,7 @@ export async function getListings(token) {
     headers: authHeaders(token),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    const err = new Error(data.message || "Failed to load listings.");
-    err.status = res.status;
-    throw err;
-  }
-
-  return Array.isArray(data) ? data : [];
+  return handleResponse(res, "Failed to load listings.");
 }
 
 export async function getMyListings(token) {
@@ -224,13 +164,7 @@ export async function getMyListings(token) {
     headers: authHeaders(token),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to load your listings.");
-  }
-
-  return Array.isArray(data) ? data : [];
+  return handleResponse(res, "Failed to load your listings.");
 }
 
 export async function createListing(token, listing) {
@@ -242,35 +176,20 @@ export async function createListing(token, listing) {
     body: JSON.stringify(listing),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to create listing.");
-  }
-
-  return data;
+  return handleResponse(res, "Failed to create listing.");
 }
 
-export async function getPendingListings(token) {
-  const res = await fetch(
-    `${LISTINGS_API.replace("/listings", "")}/admin/listings/pending`,
-    {
-      headers: authHeaders(token),
-    }
-  );
+export async function getAdminListings(token) {
+  const res = await fetch(`${LISTINGS_API}/admin`, {
+    headers: authHeaders(token),
+  });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to load pending listings.");
-  }
-
-  return Array.isArray(data) ? data : [];
+  return handleResponse(res, "Failed to load admin listings.");
 }
 
 export async function moderateListing(token, listingId, status) {
   const res = await fetch(
-    `${LISTINGS_API.replace("/listings", "")}/admin/listings/${listingId}/moderate`,
+    `${LISTINGS_API}/${listingId}/moderate`,
     {
       method: "PATCH",
       headers: authHeaders(token, {
@@ -280,13 +199,7 @@ export async function moderateListing(token, listingId, status) {
     }
   );
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to moderate listing.");
-  }
-
-  return data;
+  return handleResponse(res, "Failed to update listing.");
 }
 
 export async function getPaymentAccounts(token) {
@@ -294,13 +207,7 @@ export async function getPaymentAccounts(token) {
     headers: authHeaders(token),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to load payment accounts.");
-  }
-
-  return Array.isArray(data) ? data : [];
+  return handleResponse(res, "Failed to load payment accounts.");
 }
 
 export async function addPaymentAccount(token, account) {
@@ -312,13 +219,7 @@ export async function addPaymentAccount(token, account) {
     body: JSON.stringify(account),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to add payment account.");
-  }
-
-  return data;
+  return handleResponse(res, "Failed to add payment account.");
 }
 
 export async function deletePaymentAccount(token, accountId) {
@@ -327,11 +228,56 @@ export async function deletePaymentAccount(token, accountId) {
     headers: authHeaders(token),
   });
 
-  const data = await res.json();
+  return handleResponse(res, "Failed to delete payment account.");
+}
 
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to delete payment account.");
-  }
+export async function createTestCheckout(token, expenseId, shareId) {
+  const res = await fetch(`${PAYMENTS_API}/test/checkout`, {
+    method: "POST",
+    headers: authHeaders(token, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify({ expenseId, shareId }),
+  });
 
-  return data;
+  return handleResponse(res, "Failed to start test checkout.");
+}
+
+export async function completeTestCheckout(token, paymentId) {
+  const res = await fetch(
+    `${PAYMENTS_API}/test/${paymentId}/complete`,
+    {
+      method: "POST",
+      headers: authHeaders(token),
+    }
+  );
+
+  return handleResponse(res, "Test payment failed.");
+}
+export async function addFriendByUsername(token, username) {
+  return handleResponse(
+    await fetch(`${FRIENDS_API}`, {
+      method: "POST",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ username }),
+    })
+  );
+}
+export async function removeFriend(token, friendId) {
+  return handleResponse(
+    await fetch(`${FRIENDS_API}/${friendId}`, {
+      method: "DELETE",
+      headers: authHeaders(token),
+    })
+  );
+}
+export async function getCompletedPayments(token) {
+  const res = await fetch(`${BASE_API}/completed-payments`, {
+    headers: authHeaders(token),
+  });
+
+  return handleResponse(res, "Failed to load completed payments.");
 }

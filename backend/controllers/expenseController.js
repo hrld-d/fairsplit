@@ -97,7 +97,10 @@ async function validateListing(conn, rawListingId) {
   }
 
   const [rows] = await conn.query(
-    "SELECT id FROM listings WHERE id = ? AND status = 'approved' LIMIT 1",
+    `SELECT id, listing_type
+     FROM listings
+     WHERE id = ? AND status = 'approved'
+     LIMIT 1`,
     [listingId]
   );
 
@@ -105,7 +108,10 @@ async function validateListing(conn, rawListingId) {
     return { error: "This marketplace listing is unavailable." };
   }
 
-  return { listingId };
+  return {
+    listingId,
+    listingType: rows[0].listing_type,
+  };
 }
 
 async function linkedUsersAreFriends(conn, ownerId, shares) {
@@ -167,10 +173,19 @@ async function loadExpenses(db, whereClause, params, viewerId) {
        l.price AS listing_price,
        l.location AS listing_location,
        l.image_url AS listing_image_url,
-       l.external_url AS listing_external_url
+       l.external_url AS listing_external_url,
+       mo.id AS marketplace_order_id,
+       mo.order_type,
+       mo.status AS order_status,
+       mo.rental_start_date,
+       mo.rental_end_date,
+       mo.reservation_date,
+       mo.reservation_time,
+       mo.guest_count
      FROM expenses e
      JOIN users u ON u.id = e.user_id
      LEFT JOIN listings l ON l.id = e.listing_id
+     LEFT JOIN marketplace_orders mo ON mo.expense_id = e.id
      ${whereClause}
      ORDER BY e.date DESC, e.id DESC`,
     params
@@ -233,6 +248,19 @@ async function loadExpenses(db, whereClause, params, viewerId) {
           location: exp.listing_location,
           imageUrl: exp.listing_image_url,
           externalUrl: exp.listing_external_url,
+        }
+      : null,
+
+    marketplaceOrder: exp.marketplace_order_id
+      ? {
+          id: exp.marketplace_order_id,
+          orderType: exp.order_type,
+          status: exp.order_status,
+          rentalStartDate: exp.rental_start_date,
+          rentalEndDate: exp.rental_end_date,
+          reservationDate: exp.reservation_date,
+          reservationTime: exp.reservation_time,
+          guestCount: exp.guest_count,
         }
       : null,
 
@@ -328,6 +356,8 @@ exports.createExpense = async (req, res) => {
     totalAmount,
     shares,
     listingId,
+    rentalStartDate,
+    rentalEndDate,
   } = req.body;
 
   const cleanTitle = String(title || "").trim();
@@ -351,7 +381,6 @@ exports.createExpense = async (req, res) => {
     return res.status(400).json({ message: normalized.error });
   }
 
-  const status = computeStatus(normalized.shares);
   const conn = await pool.getConnection();
 
   try {
@@ -364,12 +393,36 @@ exports.createExpense = async (req, res) => {
       return res.status(400).json({ message: listing.error });
     }
 
+    const isRental = listing.listingType === "rental";
+
+    if (isRental) {
+      if (!rentalStartDate || !rentalEndDate) {
+        await conn.rollback();
+        return res.status(400).json({
+          message: "Please select rental start and end dates.",
+        });
+      }
+
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(rentalStartDate) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rentalEndDate) ||
+        rentalEndDate < rentalStartDate
+      ) {
+        await conn.rollback();
+        return res.status(400).json({
+          message: "Please provide valid rental dates.",
+        });
+      }
+    }
+
     if (!(await linkedUsersAreFriends(conn, req.user.id, normalized.shares))) {
       await conn.rollback();
       return res.status(400).json({
         message: "You can only share a bill with users who are your friends.",
       });
     }
+
+    const status = computeStatus(normalized.shares);
 
     const [expResult] = await conn.query(
       `INSERT INTO expenses
@@ -387,6 +440,31 @@ exports.createExpense = async (req, res) => {
     );
 
     const expenseId = expResult.insertId;
+
+    if (listing.listingId) {
+      const orderType = isRental ? "reservation" : "purchase";
+
+      await conn.query(
+        `INSERT INTO marketplace_orders
+         (
+           expense_id,
+           listing_id,
+           order_type,
+           quantity,
+           status,
+           rental_start_date,
+           rental_end_date
+         )
+         VALUES (?, ?, ?, 1, 'awaiting_payment', ?, ?)`,
+        [
+          expenseId,
+          listing.listingId,
+          orderType,
+          isRental ? rentalStartDate : null,
+          isRental ? rentalEndDate : null,
+        ]
+      );
+    }
 
     await insertShares(conn, expenseId, normalized.shares);
 

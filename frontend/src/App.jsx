@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AuthScreen from "./components/AuthScreen";
 import BalancesSection from "./components/BalancesSection";
-import DashboardTabs from "./components/DashboardTabs";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpensesList from "./components/ExpensesList";
 import FriendRequests from "./components/FriendRequests";
@@ -11,8 +10,9 @@ import NotificationBell from "./components/NotificationBell";
 import SummaryCards from "./components/SummaryCards";
 import Marketplace from "./components/Marketplace";
 import AdminApplications from "./components/AdminApplications";
+import CompletedPayments from "./components/CompletedPayments";
+import BusinessOrders from "./components/BusinessOrders";
 import { PAYMENT_METHODS } from "./config/constants";
-import PaymentAccounts from "./components/PaymentAccounts";
 import {
   deleteExpenseById,
   getExpenses,
@@ -22,7 +22,17 @@ import {
   markNotificationRead,
   respondToFriendRequest,
   saveExpense,
+  createTestCheckout,
+  completeTestCheckout,
 } from "./services/api";
+
+const USER_TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "bills", label: "Bills" },
+  { id: "friends", label: "Friends" },
+  { id: "marketplace", label: "Marketplace" },
+  { id: "completed-payments", label: "Completed Payments" },
+];
 
 export default function App() {
   const [token, setToken] = useState(
@@ -37,7 +47,19 @@ export default function App() {
     }
   });
 
-  const [view, setView] = useState("overview");
+  const [view, setView] = useState(() => {
+    try {
+      const savedUser = JSON.parse(
+        localStorage.getItem("fairsplit_user") || "null"
+      );
+
+      if (savedUser?.role === "business_owner") return "business-orders";
+      if (savedUser?.role === "admin") return "admin";
+    } catch {}
+
+    return "overview";
+  });
+
   const [friends, setFriends] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
@@ -61,7 +83,11 @@ export default function App() {
   const [splitMode, setSplitMode] = useState("equal");
   const [members, setMembers] = useState([]);
   const [selectedListing, setSelectedListing] = useState(null);
+  const [rentalStartDate, setRentalStartDate] = useState("");
+  const [rentalEndDate, setRentalEndDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const isBusinessOwner = user?.role === "business_owner";
 
   function handleAuthSuccess({
     token: nextToken,
@@ -76,8 +102,11 @@ export default function App() {
 
     if (nextUser?.role === "admin") {
       setView("admin");
-    } else if (loginPortal === "business_owner") {
-      setView("marketplace");
+    } else if (
+      nextUser?.role === "business_owner" ||
+      loginPortal === "business_owner"
+    ) {
+      setView("business-orders");
     } else {
       setView("overview");
     }
@@ -95,13 +124,15 @@ export default function App() {
     setExpenses([]);
     setMembers([]);
     setSelectedListing(null);
+    setRentalStartDate("");
+    setRentalEndDate("");
     setView("overview");
     setError("");
     setFormError("");
   }
 
   async function loadFriends() {
-    if (!token || user?.role === "admin") return;
+    if (!token || user?.role === "admin" || isBusinessOwner) return;
 
     try {
       const list = await getFriends(token);
@@ -123,7 +154,7 @@ export default function App() {
   }
 
   async function loadIncomingRequests() {
-    if (!token || user?.role === "admin") return;
+    if (!token || user?.role === "admin" || isBusinessOwner) return;
 
     try {
       const list = await getIncomingRequests(token);
@@ -157,7 +188,7 @@ export default function App() {
   }
 
   async function loadExpenses(silent = false) {
-    if (!token || user?.role === "admin") return;
+    if (!token || user?.role === "admin" || isBusinessOwner) return;
 
     if (!silent) setLoading(true);
     setError("");
@@ -183,17 +214,20 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (token && user?.role !== "admin") {
+    if (!token || user?.role === "admin") return;
+
+    loadNotifications();
+
+    if (!isBusinessOwner) {
       loadFriends();
-      loadNotifications();
       loadIncomingRequests();
     }
   }, [token, user?.role]);
 
   useEffect(() => {
-    if (token && user?.role !== "admin") {
-      loadExpenses();
-    }
+    if (!token || user?.role === "admin" || isBusinessOwner) return;
+
+    loadExpenses();
   }, [token, user?.role, search, categoryFilter, statusFilter]);
 
   useEffect(() => {
@@ -201,8 +235,11 @@ export default function App() {
 
     const timer = setInterval(() => {
       loadNotifications();
-      loadIncomingRequests();
-      loadExpenses(true);
+
+      if (!isBusinessOwner) {
+        loadIncomingRequests();
+        loadExpenses(true);
+      }
     }, 30000);
 
     return () => clearInterval(timer);
@@ -338,6 +375,8 @@ export default function App() {
   }
 
   function resetForm() {
+    setRentalStartDate("");
+    setRentalEndDate("");
     setEditingId(null);
     setTitle("");
     setCategory("Food");
@@ -350,9 +389,13 @@ export default function App() {
   }
 
   function handleAddListingToAmbagan(listing) {
+    if (isBusinessOwner) return;
+
     const amount = Number(listing.price || 0);
     const initialMembers = createInitialMembers();
 
+    setRentalStartDate("");
+    setRentalEndDate("");
     setEditingId(null);
     setSelectedListing(listing);
     setTitle(listing.title || "");
@@ -368,6 +411,8 @@ export default function App() {
 
   function startEdit(expense) {
     setSelectedListing(expense.listing || null);
+    setRentalStartDate(expense.marketplaceOrder?.rentalStartDate || "");
+    setRentalEndDate(expense.marketplaceOrder?.rentalEndDate || "");
     setEditingId(expense.id);
     setTitle(expense.title);
     setCategory(expense.category);
@@ -399,6 +444,18 @@ export default function App() {
       return;
     }
 
+    if (selectedListing?.listing_type === "rental") {
+      if (!rentalStartDate || !rentalEndDate) {
+        setFormError("Please select rental start and end dates.");
+        return;
+      }
+
+      if (rentalEndDate < rentalStartDate) {
+        setFormError("Rental end date cannot be earlier than start date.");
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     const payload = {
@@ -407,6 +464,14 @@ export default function App() {
       date,
       totalAmount: Number(totalAmount),
       listingId: selectedListing?.id || null,
+      rentalStartDate:
+        selectedListing?.listing_type === "rental"
+          ? rentalStartDate
+          : null,
+      rentalEndDate:
+        selectedListing?.listing_type === "rental"
+          ? rentalEndDate
+          : null,
       shares: members.map((m) => ({
         id: m.id,
         memberUserId: m.memberUserId || null,
@@ -429,6 +494,29 @@ export default function App() {
     }
   }
 
+  async function handlePayShare(expenseId, shareId) {
+    try {
+      const checkout = await createTestCheckout(
+        token,
+        expenseId,
+        shareId
+      );
+
+      const confirmed = window.confirm(
+        `TEST CHECKOUT\n\nAmount: ₱${Number(checkout.amount).toFixed(2)}\n\nThis is a simulated payment. No real money will be charged.\n\nContinue?`
+      );
+
+      if (!confirmed) return;
+
+      await completeTestCheckout(token, checkout.paymentId);
+      await loadExpenses();
+
+      setError("");
+      window.alert("Test payment successful! Your share is now marked as Paid.");
+    } catch (err) {
+      setError(err.message || "Payment failed. Please try again.");
+    }
+  }
 
   async function handleDelete(expenseId) {
     try {
@@ -442,6 +530,13 @@ export default function App() {
     }
   }
 
+  const activeExpenses = useMemo(
+    () => expenses.filter(
+      (exp) => String(exp.status || "").toLowerCase() !== "settled"
+    ),
+    [expenses]
+  );
+
   const {
     totalShared,
     totalCollected,
@@ -454,8 +549,6 @@ export default function App() {
     const balanceMap = new Map();
 
     for (const exp of expenses) {
-      if (exp.isOwner === false) continue;
-
       shared += Number(exp.totalAmount || 0);
 
       for (const share of exp.shares || []) {
@@ -582,6 +675,80 @@ export default function App() {
     );
   }
 
+  if (isBusinessOwner) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-white">
+                FairSplit
+              </h1>
+              <p className="text-sm text-slate-400 mt-1">
+                Business Owner Portal
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                Signed in as {user?.username || user?.email}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <NotificationBell
+                notifications={notifications}
+                onMarkRead={handleMarkNotificationRead}
+              />
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
+              >
+                Log Out
+              </button>
+            </div>
+          </header>
+
+          <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setView("business-orders")}
+              className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap transition ${
+                view === "business-orders"
+                  ? "border-indigo-500 text-white"
+                  : "border-transparent text-slate-400 hover:text-white"
+              }`}
+            >
+              Business Orders
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView("marketplace")}
+              className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap transition ${
+                view === "marketplace"
+                  ? "border-indigo-500 text-white"
+                  : "border-transparent text-slate-400 hover:text-white"
+              }`}
+            >
+              Marketplace
+            </button>
+          </nav>
+
+          {view === "business-orders" && (
+            <BusinessOrders token={token} />
+          )}
+
+          {view === "marketplace" && (
+            <Marketplace
+              token={token}
+              onAddToAmbagan={handleAddListingToAmbagan}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-8">
@@ -596,18 +763,12 @@ export default function App() {
               <strong className="text-slate-200">
                 {user?.username || user?.name}
               </strong>
-              {user?.username ? (
+              {user?.username && (
                 <span className="text-indigo-400">
                   {" "}(@{user.username})
                 </span>
-              ) : null}
+              )}
             </p>
-
-            {user?.role === "business_owner" && (
-              <p className="text-xs text-emerald-400 mt-1">
-                Business Owner Account
-              </p>
-            )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -642,11 +803,32 @@ export default function App() {
           </div>
         </header>
 
-        <DashboardTabs
-          view={view}
-          onChange={setView}
-          friendRequestCount={incomingRequests.length}
-        />
+        <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
+          {USER_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setView(tab.id)}
+              className={`pb-3 px-3 text-sm border-b-2 transition cursor-pointer whitespace-nowrap ${
+                view === tab.id
+                  ? "border-indigo-500 text-white"
+                  : "border-transparent text-slate-400 hover:text-white"
+              }`}
+            >
+              {tab.label}
+
+              {tab.id === "friends" && incomingRequests.length > 0 && (
+                <span className="ml-2 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">
+                  {incomingRequests.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {view === "completed-payments" && (
+          <CompletedPayments token={token} />
+        )}
 
         {view === "overview" && (
           <>
@@ -663,6 +845,10 @@ export default function App() {
         {view === "bills" && (
           <>
             <ExpenseForm
+              rentalStartDate={rentalStartDate}
+              setRentalStartDate={setRentalStartDate}
+              rentalEndDate={rentalEndDate}
+              setRentalEndDate={setRentalEndDate}
               editingId={editingId}
               friends={friends}
               title={title}
@@ -679,7 +865,6 @@ export default function App() {
               onAddMember={handleAddMember}
               onRemoveMember={handleRemoveMember}
               onMemberChange={handleMemberChange}
-              defaultPaymentMethod={defaultPaymentMethod}
               formError={formError}
               submitting={submitting}
               onSubmit={handleSubmit}
@@ -688,7 +873,7 @@ export default function App() {
             />
 
             <ExpensesList
-              expenses={expenses}
+              expenses={activeExpenses}
               loading={loading}
               error={error}
               search={search}
@@ -697,7 +882,6 @@ export default function App() {
               setCategoryFilter={setCategoryFilter}
               statusFilter={statusFilter}
               setStatusFilter={setStatusFilter}
-              defaultPaymentMethod={defaultPaymentMethod}
               currentUserId={user?.id}
               onExportCsv={handleExportCsv}
               onPayShare={handlePayShare}
@@ -732,9 +916,6 @@ export default function App() {
             />
           </>
         )}
-        {view === "payment-accounts" && (
-  <PaymentAccounts token={token} />
-)}
 
         {view === "marketplace" && (
           <Marketplace

@@ -5,6 +5,8 @@ const TABS = [
   { id: "friends", label: "Friends" },
   { id: "payment-accounts", label: "Payment Accounts" },
   { id: "marketplace", label: "Marketplace" },
+  { id: "business-orders", label: "Business Orders" },
+  { id: "completed-payments", label: "Completed Payments" },
 ];
 
 export default function DashboardTabs({
