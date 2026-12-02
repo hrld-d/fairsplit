@@ -6,6 +6,7 @@ const cors = require("cors");
 const authMiddleware = require("./middleware/authMiddleware");
 const authController = require("./controllers/authController");
 const expenseController = require("./controllers/expenseController");
+const expenseInvitationController = require("./controllers/expenseInvitationController");
 const listingController = require("./controllers/listingController");
 const paymentAccountController = require("./controllers/paymentAccountController");
 const paymentController = require("./controllers/paymentController");
@@ -40,34 +41,113 @@ app.get("/api/friends", authMiddleware, authController.getFriends);
 app.post("/api/friends", authMiddleware, authController.addFriend);
 app.delete("/api/friends/:id", authMiddleware, authController.deleteFriend);
 
-app.get("/api/friend-requests/incoming", authMiddleware, authController.getIncomingRequests);
-app.patch("/api/friend-requests/:id/accept", authMiddleware, authController.acceptFriendRequest);
-app.patch("/api/friend-requests/:id/reject", authMiddleware, authController.rejectFriendRequest);
+app.get(
+  "/api/friend-requests/incoming",
+  authMiddleware,
+  authController.getIncomingRequests
+);
+
+app.patch(
+  "/api/friend-requests/:id/accept",
+  authMiddleware,
+  authController.acceptFriendRequest
+);
+
+app.patch(
+  "/api/friend-requests/:id/reject",
+  authMiddleware,
+  authController.rejectFriendRequest
+);
 
 app.get("/api/notifications", authMiddleware, authController.getNotifications);
-app.patch("/api/notifications/:id/read", authMiddleware, authController.markNotificationRead);
+
+app.patch(
+  "/api/notifications/:id/read",
+  authMiddleware,
+  authController.markNotificationRead
+);
 
 app.get("/api/expenses", authMiddleware, expenseController.getExpenses);
 app.post("/api/expenses", authMiddleware, expenseController.createExpense);
 app.put("/api/expenses/:id", authMiddleware, expenseController.updateExpense);
-app.patch("/api/expenses/:id/shares/:shareId", authMiddleware, expenseController.toggleSharePaid);
+
+app.patch(
+  "/api/expenses/:id/shares/:shareId",
+  authMiddleware,
+  expenseController.toggleSharePaid
+);
+
 app.delete("/api/expenses/:id", authMiddleware, expenseController.deleteExpense);
 
-app.get("/api/payment-accounts", authMiddleware, paymentAccountController.getPaymentAccounts);
-app.post("/api/payment-accounts", authMiddleware, paymentAccountController.createPaymentAccount);
-app.delete("/api/payment-accounts/:id", authMiddleware, paymentAccountController.deletePaymentAccount);
+app.get(
+  "/api/expense-invitations/incoming",
+  authMiddleware,
+  expenseInvitationController.getIncomingInvitations
+);
+
+app.patch(
+  "/api/expense-invitations/:id/accept",
+  authMiddleware,
+  expenseInvitationController.acceptInvitation
+);
+
+app.patch(
+  "/api/expense-invitations/:id/reject",
+  authMiddleware,
+  expenseInvitationController.rejectInvitation
+);
+
+app.get(
+  "/api/payment-accounts",
+  authMiddleware,
+  paymentAccountController.getPaymentAccounts
+);
+
+app.post(
+  "/api/payment-accounts",
+  authMiddleware,
+  paymentAccountController.createPaymentAccount
+);
+
+app.delete(
+  "/api/payment-accounts/:id",
+  authMiddleware,
+  paymentAccountController.deletePaymentAccount
+);
 
 app.get("/api/listings", authMiddleware, listingController.getApprovedListings);
 app.get("/api/listings/my", authMiddleware, listingController.getMyListings);
 app.post("/api/listings", authMiddleware, listingController.createListing);
 
-app.get("/api/business-applications/my", authMiddleware, listingController.getMyBusinessApplication);
+app.get(
+  "/api/business-applications/my",
+  authMiddleware,
+  listingController.getMyBusinessApplication
+);
 
-app.get("/api/admin/business-applications/pending", authMiddleware, listingController.getPendingBusinessApplications);
-app.patch("/api/admin/business-applications/:id/review", authMiddleware, listingController.reviewBusinessApplication);
+app.get(
+  "/api/admin/business-applications/pending",
+  authMiddleware,
+  listingController.getPendingBusinessApplications
+);
 
-app.get("/api/admin/listings/pending", authMiddleware, listingController.getPendingListings);
-app.patch("/api/admin/listings/:id/moderate", authMiddleware, listingController.moderateListing);
+app.patch(
+  "/api/admin/business-applications/:id/review",
+  authMiddleware,
+  listingController.reviewBusinessApplication
+);
+
+app.get(
+  "/api/admin/listings/pending",
+  authMiddleware,
+  listingController.getPendingListings
+);
+
+app.patch(
+  "/api/admin/listings/:id/moderate",
+  authMiddleware,
+  listingController.moderateListing
+);
 
 app.post(
   "/api/payments/test/checkout",

@@ -24,6 +24,9 @@ import {
   saveExpense,
   createTestCheckout,
   completeTestCheckout,
+  getIncomingInvitations,
+  acceptExpenseInvitation,
+  rejectExpenseInvitation,
 } from "./services/api";
 
 const USER_TABS = [
@@ -63,6 +66,7 @@ export default function App() {
   const [friends, setFriends] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
+  const [invitations, setInvitations] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -121,6 +125,7 @@ export default function App() {
     setFriends([]);
     setNotifications([]);
     setIncomingRequests([]);
+    setInvitations([]);
     setExpenses([]);
     setMembers([]);
     setSelectedListing(null);
@@ -164,6 +169,17 @@ export default function App() {
     }
   }
 
+  async function loadIncomingInvitations() {
+    if (!token || user?.role === "admin" || isBusinessOwner) return;
+
+    try {
+      const list = await getIncomingInvitations(token);
+      setInvitations(list);
+    } catch (err) {
+      if (err.status === 401) handleLogout();
+    }
+  }
+
   async function handleMarkNotificationRead(id) {
     try {
       await markNotificationRead(token, id);
@@ -184,6 +200,28 @@ export default function App() {
       ]);
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function handleRespondToInvitation(invitationId, action) {
+    try {
+      if (action === "accept") {
+        await acceptExpenseInvitation(token, invitationId);
+      } else if (action === "reject") {
+        await rejectExpenseInvitation(token, invitationId);
+      } else {
+        return;
+      }
+
+      await Promise.all([
+        loadIncomingInvitations(),
+        loadNotifications(),
+        loadExpenses(true),
+      ]);
+
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to respond to invitation.");
     }
   }
 
@@ -221,6 +259,7 @@ export default function App() {
     if (!isBusinessOwner) {
       loadFriends();
       loadIncomingRequests();
+      loadIncomingInvitations();
     }
   }, [token, user?.role]);
 
@@ -238,6 +277,7 @@ export default function App() {
 
       if (!isBusinessOwner) {
         loadIncomingRequests();
+        loadIncomingInvitations();
         loadExpenses(true);
       }
     }, 30000);
@@ -337,7 +377,6 @@ export default function App() {
       return {
         ...m,
         [field]: value,
-        ...(field === "memberName" ? { memberUserId: null } : {}),
       };
     });
 
@@ -482,11 +521,15 @@ export default function App() {
         paidAt: m.paidAt || null,
       })),
     };
-
+console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
     try {
       await saveExpense(token, payload, editingId);
       resetForm();
-      await loadExpenses();
+
+      await Promise.all([
+        loadExpenses(),
+        loadNotifications(),
+      ]);
     } catch (err) {
       setFormError(err.message || "Could not save expense.");
     } finally {
@@ -525,6 +568,7 @@ export default function App() {
       if (editingId === expenseId) resetForm();
 
       await loadExpenses();
+      await loadNotifications();
     } catch (err) {
       setError(err.message || "Failed to delete expense.");
     }
@@ -791,6 +835,8 @@ export default function App() {
             <NotificationBell
               notifications={notifications}
               onMarkRead={handleMarkNotificationRead}
+              invitations={invitations}
+              onRespondInvitation={handleRespondToInvitation}
             />
 
             <button

@@ -137,6 +137,8 @@ async function linkedUsersAreFriends(conn, ownerId, shares) {
 }
 
 function insertShares(conn, expenseId, shares) {
+  if (!shares.length) return Promise.resolve();
+
   const values = shares.map((s) => [
     expenseId,
     s.memberName,
@@ -193,6 +195,8 @@ async function loadExpenses(db, whereClause, params, viewerId) {
 
   if (expRows.length === 0) return [];
 
+  const expenseIds = expRows.map((e) => e.id);
+
   const [shareRows] = await db.query(
     `SELECT
        id,
@@ -206,10 +210,26 @@ async function loadExpenses(db, whereClause, params, viewerId) {
      FROM expense_shares
      WHERE expense_id IN (?)
      ORDER BY id ASC`,
-    [expRows.map((e) => e.id)]
+    [expenseIds]
+  );
+
+  const [invitationRows] = await db.query(
+    `SELECT
+       id,
+       expense_id,
+       invited_user_id,
+       member_name,
+       amount,
+       status,
+       responded_at
+     FROM expense_invitations
+     WHERE expense_id IN (?)
+     ORDER BY id ASC`,
+    [expenseIds]
   );
 
   const byExpense = new Map();
+  const invitationsByExpense = new Map();
 
   for (const s of shareRows) {
     if (!byExpense.has(s.expense_id)) {
@@ -224,6 +244,21 @@ async function loadExpenses(db, whereClause, params, viewerId) {
       isPaid: Boolean(s.is_paid),
       paymentMethod: s.payment_method || null,
       paidAt: s.paid_at,
+    });
+  }
+
+  for (const invitation of invitationRows) {
+    if (!invitationsByExpense.has(invitation.expense_id)) {
+      invitationsByExpense.set(invitation.expense_id, []);
+    }
+
+    invitationsByExpense.get(invitation.expense_id).push({
+      id: invitation.id,
+      invitedUserId: invitation.invited_user_id,
+      memberName: invitation.member_name,
+      amount: Number(invitation.amount),
+      status: invitation.status,
+      respondedAt: invitation.responded_at,
     });
   }
 
@@ -265,14 +300,15 @@ async function loadExpenses(db, whereClause, params, viewerId) {
       : null,
 
     shares: byExpense.get(exp.id) || [],
+    invitations: invitationsByExpense.get(exp.id) || [],
   }));
 }
 
 async function fetchExpenseById(db, expenseId, userId) {
   const list = await loadExpenses(
     db,
-    "WHERE e.id = ? AND e.user_id = ?",
-    [expenseId, userId],
+    "WHERE e.id = ? AND (e.user_id = ? OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.member_user_id = ?))",
+    [expenseId, userId, userId],
     userId
   );
 
@@ -422,7 +458,22 @@ exports.createExpense = async (req, res) => {
       });
     }
 
-    const status = computeStatus(normalized.shares);
+    const acceptedShares = normalized.shares.filter(
+      (s) =>
+        !s.memberUserId ||
+        Number(s.memberUserId) === Number(req.user.id)
+    );
+
+    const invitedShares = normalized.shares.filter(
+      (s) =>
+        s.memberUserId &&
+        Number(s.memberUserId) !== Number(req.user.id)
+    );
+    console.log("CREATOR ID:", req.user.id);
+console.log("NORMALIZED SHARES:", normalized.shares);
+console.log("INVITED SHARES:", invitedShares);
+
+    const status = computeStatus(acceptedShares);
 
     const [expResult] = await conn.query(
       `INSERT INTO expenses
@@ -466,22 +517,33 @@ exports.createExpense = async (req, res) => {
       );
     }
 
-    await insertShares(conn, expenseId, normalized.shares);
+    await insertShares(conn, expenseId, acceptedShares);
 
-    for (const s of normalized.shares) {
-      if (s.memberUserId && Number(s.memberUserId) !== Number(req.user.id)) {
-        await notify(
-          conn,
+    for (const s of invitedShares) {
+      await conn.query(
+        `INSERT INTO expense_invitations
+         (expense_id, invited_user_id, member_name, amount, invited_by, status)
+         VALUES (?, ?, ?, ?, ?, 'pending')`,
+        [
+          expenseId,
           s.memberUserId,
-          "expense_shared",
-          `@${req.user.username} added you to "${cleanTitle}". Your share is ${money(s.amount)}.`
-        );
-      }
+          s.memberName,
+          s.amount,
+          req.user.id,
+        ]
+      );
+
+      await notify(
+        conn,
+        s.memberUserId,
+        "expense_invitation",
+        `@${req.user.username} invited you to join "${cleanTitle}". Your proposed share is ${money(s.amount)}.`
+      );
     }
 
     await conn.commit();
 
-    const created = await fetchExpenseById(conn, expenseId, req.user.id);
+    const created = await fetchExpenseById(pool, expenseId, req.user.id);
 
     res.status(201).json(created);
   } catch (err) {
@@ -550,6 +612,21 @@ exports.updateExpense = async (req, res) => {
       return res.status(409).json({
         message:
           "This expense cannot be edited because payment activity or payment history already exists.",
+      });
+    }
+
+    const [pendingRows] = await conn.query(
+      `SELECT id FROM expense_invitations
+       WHERE expense_id = ? AND status = 'pending'
+       LIMIT 1`,
+      [id]
+    );
+
+    if (pendingRows.length > 0) {
+      await conn.rollback();
+      return res.status(409).json({
+        message:
+          "This expense cannot be edited while invitations are still pending.",
       });
     }
 
@@ -656,7 +733,7 @@ exports.updateExpense = async (req, res) => {
 
     await conn.commit();
 
-    const updated = await fetchExpenseById(conn, id, req.user.id);
+    const updated = await fetchExpenseById(pool, id, req.user.id);
 
     res.json(updated);
   } catch (err) {
@@ -722,6 +799,14 @@ exports.deleteExpense = async (req, res) => {
       [id, req.user.id]
     );
 
+    const [invitations] = await conn.query(
+      `SELECT invited_user_id
+       FROM expense_invitations
+       WHERE expense_id = ?
+       AND status = 'pending'`,
+      [id]
+    );
+
     await conn.query(
       "DELETE FROM expenses WHERE id = ? AND user_id = ?",
       [id, req.user.id]
@@ -733,6 +818,15 @@ exports.deleteExpense = async (req, res) => {
         member.member_user_id,
         "expense_deleted",
         `@${req.user.username} deleted the bill "${title}".`
+      );
+    }
+
+    for (const invitation of invitations) {
+      await notify(
+        conn,
+        invitation.invited_user_id,
+        "expense_invitation_cancelled",
+        `The invitation to join "${title}" was cancelled.`
       );
     }
 

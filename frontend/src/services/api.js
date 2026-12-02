@@ -11,6 +11,7 @@ import {
 const BASE_API = EXPENSES_API.replace("/expenses", "");
 const PAYMENT_ACCOUNTS_API = `${BASE_API}/payment-accounts`;
 const PAYMENTS_API = `${BASE_API}/payments`;
+const EXPENSE_INVITATIONS_API = `${BASE_API}/expense-invitations`;
 
 function authHeaders(token, extra = {}) {
   return {
@@ -19,11 +20,13 @@ function authHeaders(token, extra = {}) {
   };
 }
 
-async function handleResponse(res, fallbackMessage) {
+async function handleResponse(res, fallbackMessage = "Request failed.") {
   const data = await res.json();
 
   if (!res.ok) {
-    throw new Error(data.message || fallbackMessage);
+    const error = new Error(data.message || fallbackMessage);
+    error.status = res.status;
+    throw error;
   }
 
   return data;
@@ -254,30 +257,63 @@ export async function completeTestCheckout(token, paymentId) {
 
   return handleResponse(res, "Test payment failed.");
 }
+
 export async function addFriendByUsername(token, username) {
-  return handleResponse(
-    await fetch(`${FRIENDS_API}`, {
-      method: "POST",
-      headers: {
-        ...authHeaders(token),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ username }),
-    })
-  );
+  return addFriend(token, username);
 }
+
 export async function removeFriend(token, friendId) {
-  return handleResponse(
-    await fetch(`${FRIENDS_API}/${friendId}`, {
-      method: "DELETE",
-      headers: authHeaders(token),
-    })
-  );
+  return deleteFriend(token, friendId);
 }
+
 export async function getCompletedPayments(token) {
   const res = await fetch(`${BASE_API}/completed-payments`, {
     headers: authHeaders(token),
   });
 
   return handleResponse(res, "Failed to load completed payments.");
+}
+
+export async function getIncomingInvitations(token) {
+  const res = await fetch(`${EXPENSE_INVITATIONS_API}/incoming`, {
+    headers: authHeaders(token),
+  });
+
+  return handleResponse(res, "Failed to load ambagan invitations.");
+}
+
+export async function acceptExpenseInvitation(token, invitationId) {
+  const res = await fetch(
+    `${EXPENSE_INVITATIONS_API}/${invitationId}/accept`,
+    {
+      method: "PATCH",
+      headers: authHeaders(token),
+    }
+  );
+
+  return handleResponse(res, "Failed to accept invitation.");
+}
+
+export async function rejectExpenseInvitation(token, invitationId) {
+  const res = await fetch(
+    `${EXPENSE_INVITATIONS_API}/${invitationId}/reject`,
+    {
+      method: "PATCH",
+      headers: authHeaders(token),
+    }
+  );
+
+  return handleResponse(res, "Failed to reject invitation.");
+}
+
+export async function respondToExpenseInvitation(token, invitationId, action) {
+  if (!["accept", "reject"].includes(action)) {
+    throw new Error("Invalid invitation action.");
+  }
+
+  if (action === "accept") {
+    return acceptExpenseInvitation(token, invitationId);
+  }
+
+  return rejectExpenseInvitation(token, invitationId);
 }

@@ -1,7 +1,13 @@
+
 import { useState } from "react";
 import { addFriendByUsername, removeFriend } from "../services/api";
 
-export default function FriendsSection({ token, friends, onFriendsChange, onPickFriend }) {
+export default function FriendsSection({
+  token,
+  friends = [],
+  onFriendsChange,
+  onPickFriend,
+}) {
   const [friendUsername, setFriendUsername] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -12,6 +18,7 @@ export default function FriendsSection({ token, friends, onFriendsChange, onPick
     setSuccess("");
 
     const cleanUsername = friendUsername.trim().toLowerCase().replace(/^@/, "");
+
     if (!cleanUsername) {
       setError("Please enter a username.");
       return;
@@ -31,6 +38,7 @@ export default function FriendsSection({ token, friends, onFriendsChange, onPick
   async function handleDeleteFriend(friendId) {
     setError("");
     setSuccess("");
+
     try {
       await removeFriend(token, friendId);
       await onFriendsChange();
@@ -68,6 +76,7 @@ export default function FriendsSection({ token, friends, onFriendsChange, onPick
           onChange={(e) => setFriendUsername(e.target.value)}
           className="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
         />
+
         <button
           type="submit"
           className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-sm font-medium text-white cursor-pointer"
@@ -85,13 +94,16 @@ export default function FriendsSection({ token, friends, onFriendsChange, onPick
             >
               <button
                 type="button"
-                onClick={() => onPickFriend(f.name)}
+                onClick={() => onPickFriend(f)}
                 className="text-slate-200 hover:text-indigo-400 font-medium cursor-pointer"
                 title="Add to bill split"
               >
                 + {f.name}{" "}
-                <span className="text-slate-400 font-normal">(@{f.username})</span>
+                <span className="text-slate-400 font-normal">
+                  (@{f.username})
+                </span>
               </button>
+
               <button
                 type="button"
                 onClick={() => handleDeleteFriend(f.id)}
