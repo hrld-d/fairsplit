@@ -1,4 +1,3 @@
-
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
@@ -479,5 +478,213 @@ exports.deleteFriend = async (req, res) => {
   } catch (err) {
     console.error("deleteFriend error:", err);
     res.status(500).json({ message: "Database error removing friend." });
+  }
+};
+
+exports.getProfile = async (req, res) => {
+  try {
+    const [users] = await pool.query(
+      `SELECT id, name, username, email, role, contact_number AS contactNumber,
+              profile_picture AS profilePicture, created_at AS createdAt
+       FROM users
+       WHERE id = ?`,
+      [req.user.id]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({ message: "Account not found." });
+    }
+
+    const user = users[0];
+
+    if (user.role === "business_owner") {
+      const [businessRows] = await pool.query(
+        `SELECT business_name AS businessName,
+                business_type AS businessType,
+                business_address AS businessAddress,
+                contact_number AS contactNumber,
+                description,
+                profile_picture AS profilePicture,
+                status
+         FROM business_applications
+         WHERE user_id = ?`,
+        [req.user.id]
+      );
+
+      return res.json({
+        ...user,
+        business: businessRows[0] || null,
+      });
+    }
+
+    res.json(user);
+  } catch (err) {
+    console.error("getProfile error:", err);
+    res.status(500).json({ message: "Database error loading profile." });
+  }
+};
+
+exports.updateProfile = async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const username = String(req.body.username || "").trim().toLowerCase();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const contactNumber = String(req.body.contactNumber || "").trim();
+  const profilePicture = String(req.body.profilePicture || "").trim();
+
+  if (!name || !username || !email) {
+    return res.status(400).json({
+      message: "Name, username, and email are required.",
+    });
+  }
+
+  if (!USERNAME_REGEX.test(username)) {
+    return res.status(400).json({
+      message: "Username must be 3–30 characters using only lowercase letters, numbers, or underscores.",
+    });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ message: "Please enter a valid email address." });
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    const [duplicates] = await connection.query(
+      "SELECT id, username, email FROM users WHERE (username = ? OR email = ?) AND id <> ?",
+      [username, email, req.user.id]
+    );
+
+    if (duplicates.some((row) => row.username === username)) {
+      return res.status(409).json({ message: "That username is already taken." });
+    }
+
+    if (duplicates.some((row) => row.email === email)) {
+      return res.status(409).json({ message: "That email is already registered." });
+    }
+
+    await connection.beginTransaction();
+
+    await connection.query(
+      `UPDATE users
+       SET name = ?, username = ?, email = ?, contact_number = ?, profile_picture = ?
+       WHERE id = ?`,
+      [
+        name,
+        username,
+        email,
+        contactNumber || null,
+        profilePicture || null,
+        req.user.id,
+      ]
+    );
+
+    if (req.user.role === "business_owner") {
+      const businessName = String(req.body.businessName || "").trim();
+      const businessType = String(req.body.businessType || "").trim();
+      const businessAddress = String(req.body.businessAddress || "").trim();
+      const businessContactNumber = String(
+        req.body.businessContactNumber || contactNumber
+      ).trim();
+      const description = String(req.body.description || "").trim();
+
+      if (
+        !businessName ||
+        !businessType ||
+        !businessAddress ||
+        !businessContactNumber
+      ) {
+        await connection.rollback();
+        return res.status(400).json({
+          message: "Please complete all required business information.",
+        });
+      }
+
+      await connection.query(
+        `UPDATE business_applications
+         SET business_name = ?, business_type = ?, business_address = ?,
+             contact_number = ?, description = ?, profile_picture = ?
+         WHERE user_id = ?`,
+        [
+          businessName,
+          businessType,
+          businessAddress,
+          businessContactNumber,
+          description || null,
+          profilePicture || null,
+          req.user.id,
+        ]
+      );
+    }
+
+    await connection.commit();
+
+    const [updatedRows] = await connection.query(
+      `SELECT id, name, username, email, role, contact_number AS contactNumber,
+              profile_picture AS profilePicture, created_at AS createdAt
+       FROM users
+       WHERE id = ?`,
+      [req.user.id]
+    );
+
+    res.json({
+      message: "Profile updated successfully.",
+      user: updatedRows[0],
+    });
+  } catch (err) {
+    await connection.rollback();
+    console.error("updateProfile error:", err);
+    res.status(500).json({ message: "Database error updating profile." });
+  } finally {
+    connection.release();
+  }
+};
+
+exports.changePassword = async (req, res) => {
+  const currentPassword = String(req.body.currentPassword || "");
+  const newPassword = String(req.body.newPassword || "");
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({
+      message: "Current password and new password are required.",
+    });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({
+      message: "New password must be at least 6 characters.",
+    });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      "SELECT password_hash FROM users WHERE id = ?",
+      [req.user.id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Account not found." });
+    }
+
+    const matches = await bcrypt.compare(
+      currentPassword,
+      rows[0].password_hash
+    );
+
+    if (!matches) {
+      return res.status(400).json({ message: "Current password is incorrect." });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await pool.query(
+      "UPDATE users SET password_hash = ? WHERE id = ?",
+      [passwordHash, req.user.id]
+    );
+
+    res.json({ message: "Password changed successfully." });
+  } catch (err) {
+    console.error("changePassword error:", err);
+    res.status(500).json({ message: "Database error changing password." });
   }
 };

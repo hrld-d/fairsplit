@@ -12,7 +12,8 @@ import Marketplace from "./components/Marketplace";
 import AdminApplications from "./components/AdminApplications";
 import CompletedPayments from "./components/CompletedPayments";
 import BusinessOrders from "./components/BusinessOrders";
-import { PAYMENT_METHODS } from "./config/constants";
+import Profile from "./components/Profile";
+
 import {
   deleteExpenseById,
   getExpenses,
@@ -63,6 +64,7 @@ export default function App() {
     return "overview";
   });
 
+  const [profileOpen, setProfileOpen] = useState(false);
   const [friends, setFriends] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
@@ -92,6 +94,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
 
   const isBusinessOwner = user?.role === "business_owner";
+  const isAdmin = user?.role === "admin";
 
   function handleAuthSuccess({
     token: nextToken,
@@ -122,6 +125,7 @@ export default function App() {
 
     setToken("");
     setUser(null);
+    setProfileOpen(false);
     setFriends([]);
     setNotifications([]);
     setIncomingRequests([]);
@@ -136,8 +140,13 @@ export default function App() {
     setFormError("");
   }
 
+  function handleUserUpdated(updatedUser) {
+    localStorage.setItem("fairsplit_user", JSON.stringify(updatedUser));
+    setUser(updatedUser);
+  }
+
   async function loadFriends() {
-    if (!token || user?.role === "admin" || isBusinessOwner) return;
+    if (!token || isAdmin || isBusinessOwner) return;
 
     try {
       const list = await getFriends(token);
@@ -148,7 +157,7 @@ export default function App() {
   }
 
   async function loadNotifications() {
-    if (!token || user?.role === "admin") return;
+    if (!token || isAdmin) return;
 
     try {
       const list = await getNotifications(token);
@@ -159,7 +168,7 @@ export default function App() {
   }
 
   async function loadIncomingRequests() {
-    if (!token || user?.role === "admin" || isBusinessOwner) return;
+    if (!token || isAdmin || isBusinessOwner) return;
 
     try {
       const list = await getIncomingRequests(token);
@@ -170,7 +179,7 @@ export default function App() {
   }
 
   async function loadIncomingInvitations() {
-    if (!token || user?.role === "admin" || isBusinessOwner) return;
+    if (!token || isAdmin || isBusinessOwner) return;
 
     try {
       const list = await getIncomingInvitations(token);
@@ -226,7 +235,7 @@ export default function App() {
   }
 
   async function loadExpenses(silent = false) {
-    if (!token || user?.role === "admin" || isBusinessOwner) return;
+    if (!token || isAdmin || isBusinessOwner) return;
 
     if (!silent) setLoading(true);
     setError("");
@@ -252,7 +261,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!token || user?.role === "admin") return;
+    if (!token || isAdmin) return;
 
     loadNotifications();
 
@@ -264,13 +273,13 @@ export default function App() {
   }, [token, user?.role]);
 
   useEffect(() => {
-    if (!token || user?.role === "admin" || isBusinessOwner) return;
+    if (!token || isAdmin || isBusinessOwner) return;
 
     loadExpenses();
   }, [token, user?.role, search, categoryFilter, statusFilter]);
 
   useEffect(() => {
-    if (!token || user?.role === "admin") return;
+    if (!token || isAdmin) return;
 
     const timer = setInterval(() => {
       loadNotifications();
@@ -511,17 +520,25 @@ export default function App() {
         selectedListing?.listing_type === "rental"
           ? rentalEndDate
           : null,
-      shares: members.map((m) => ({
+      shares: members.map((m, index) => ({
         id: m.id,
-        memberUserId: m.memberUserId || null,
-        memberName: m.memberName,
+        memberUserId:
+          index === 0
+            ? Number(user?.id)
+            : m.memberUserId &&
+                Number(m.memberUserId) !== Number(user?.id)
+              ? Number(m.memberUserId)
+              : null,
+        memberName:
+          String(m.memberName || "").trim() ||
+          (index === 0 ? user?.username || user?.name || "You" : ""),
         amount: Number(m.amount),
         isPaid: Boolean(m.isPaid),
         paymentMethod: m.paymentMethod || defaultPaymentMethod,
         paidAt: m.paidAt || null,
       })),
     };
-console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
+
     try {
       await saveExpense(token, payload, editingId);
       resetForm();
@@ -555,7 +572,9 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
       await loadExpenses();
 
       setError("");
-      window.alert("Test payment successful! Your share is now marked as Paid.");
+      window.alert(
+        "Test payment successful! Your share is now marked as Paid."
+      );
     } catch (err) {
       setError(err.message || "Payment failed. Please try again.");
     }
@@ -575,9 +594,10 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
   }
 
   const activeExpenses = useMemo(
-    () => expenses.filter(
-      (exp) => String(exp.status || "").toLowerCase() !== "settled"
-    ),
+    () =>
+      expenses.filter(
+        (exp) => String(exp.status || "").toLowerCase() !== "settled"
+      ),
     [expenses]
   );
 
@@ -687,7 +707,7 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
     return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
   }
 
-  if (user?.role === "admin") {
+  if (isAdmin) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto space-y-8">
@@ -704,16 +724,35 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
-            >
-              Log Out
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+              >
+                Profile
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
+              >
+                Log Out
+              </button>
+            </div>
           </header>
 
           <AdminApplications token={token} />
+
+          {profileOpen && (
+            <Profile
+              token={token}
+              user={user}
+              onClose={() => setProfileOpen(false)}
+              onUserUpdated={handleUserUpdated}
+            />
+          )}
         </div>
       </div>
     );
@@ -740,7 +779,16 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
               <NotificationBell
                 notifications={notifications}
                 onMarkRead={handleMarkNotificationRead}
+                showInvitations={false}
               />
+
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+              >
+                Profile
+              </button>
 
               <button
                 type="button"
@@ -788,6 +836,15 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
               onAddToAmbagan={handleAddListingToAmbagan}
             />
           )}
+
+          {profileOpen && (
+            <Profile
+              token={token}
+              user={user}
+              onClose={() => setProfileOpen(false)}
+              onUserUpdated={handleUserUpdated}
+            />
+          )}
         </div>
       </div>
     );
@@ -816,28 +873,21 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <label className="text-xs text-slate-400 flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
-              <span>Quick Pay Method:</span>
-
-              <select
-                value={defaultPaymentMethod}
-                onChange={(e) => setDefaultPaymentMethod(e.target.value)}
-                className="bg-transparent text-white font-medium focus:outline-none cursor-pointer"
-              >
-                {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm} className="bg-slate-900">
-                    {pm}
-                  </option>
-                ))}
-              </select>
-            </label>
-
             <NotificationBell
               notifications={notifications}
               onMarkRead={handleMarkNotificationRead}
               invitations={invitations}
               onRespondInvitation={handleRespondToInvitation}
+              showInvitations={true}
             />
+
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              className="text-xs px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+            >
+              Profile
+            </button>
 
             <button
               type="button"
@@ -967,6 +1017,15 @@ console.log("EXPENSE PAYLOAD:", JSON.stringify(payload, null, 2));
           <Marketplace
             token={token}
             onAddToAmbagan={handleAddListingToAmbagan}
+          />
+        )}
+
+        {profileOpen && (
+          <Profile
+            token={token}
+            user={user}
+            onClose={() => setProfileOpen(false)}
+            onUserUpdated={handleUserUpdated}
           />
         )}
       </div>

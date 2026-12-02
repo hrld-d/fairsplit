@@ -12,11 +12,16 @@ const paymentAccountController = require("./controllers/paymentAccountController
 const paymentController = require("./controllers/paymentController");
 const completedPaymentsController = require("./controllers/completedPaymentsController");
 const businessOrderRoutes = require("./routes/businessOrderRoutes");
+const path = require("path");
+const uploadProfile = require("./middleware/uploadProfile");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/test-business-route", (req, res) => {
   res.json({ message: "Business route is working!" });
@@ -36,6 +41,10 @@ app.get("/api/health", (req, res) => {
 
 app.post("/api/auth/register", authController.register);
 app.post("/api/auth/login", authController.login);
+
+app.get("/api/profile", authMiddleware, authController.getProfile);
+app.put("/api/profile", authMiddleware, authController.updateProfile);
+app.patch("/api/profile/password", authMiddleware, authController.changePassword);
 
 app.get("/api/friends", authMiddleware, authController.getFriends);
 app.post("/api/friends", authMiddleware, authController.addFriend);
@@ -170,3 +179,37 @@ const server = app.listen(PORT, "127.0.0.1", () => {
 server.on("error", (error) => {
   console.error("Server error:", error);
 });
+
+app.post(
+  "/api/profile/picture",
+  authMiddleware,
+  uploadProfile.single("profilePicture"),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          message: "Please select a profile picture.",
+        });
+      }
+
+      const profilePicture = `/uploads/profiles/${req.file.filename}`;
+
+      const db = require("./config/db");
+
+      await db.execute(
+        "UPDATE users SET profile_picture = ? WHERE id = ?",
+        [profilePicture, req.user.id]
+      );
+
+      res.json({
+        message: "Profile picture uploaded successfully.",
+        profilePicture,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        message: "Failed to upload profile picture.",
+      });
+    }
+  }
+);
