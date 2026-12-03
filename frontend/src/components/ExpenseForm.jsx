@@ -32,9 +32,17 @@ export default function ExpenseForm({
   onSubmit,
   onCancelEdit,
 }) {
+  const inputClass =
+    "w-full rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-600";
+
+  const selectClass =
+    "w-full rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-emerald-600";
+
+  const labelClass = "block text-xs text-slate-400 mb-1.5";
+
   return (
-    <section className="rounded-2xl bg-slate-900 border border-slate-800 p-6">
-      <div className="flex items-center justify-between mb-4">
+    <section className="rounded-xl bg-[#141A18] border border-[#252D29] p-6">
+      <div className="flex items-center justify-between mb-5">
         <h2 className="text-lg font-semibold text-white">
           {editingId ? "Edit Shared Bill" : "Add New Shared Bill"}
         </h2>
@@ -51,16 +59,17 @@ export default function ExpenseForm({
       </div>
 
       {selectedListing && (
-        <div className="mb-5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4">
-          <p className="text-xs text-indigo-300 mb-1">
+        <div className="mb-5 rounded-lg border border-[#34443C] bg-[#0B0F0E] p-4">
+          <p className="text-xs text-emerald-400 mb-2">
             Marketplace Listing
           </p>
+
           <h3 className="text-white font-semibold">
             {selectedListing.title}
           </h3>
 
           {selectedListing.location && (
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               {selectedListing.location}
             </p>
           )}
@@ -71,7 +80,7 @@ export default function ExpenseForm({
             </p>
           )}
 
-          <p className="text-sm text-indigo-300 mt-2">
+          <p className="text-sm text-emerald-400 mt-2 font-medium">
             ₱{Number(selectedListing.price || 0).toLocaleString("en-PH", {
               minimumFractionDigits: 2,
             })}
@@ -80,7 +89,7 @@ export default function ExpenseForm({
           {selectedListing.listing_type === "rental" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">
+                <label className={labelClass}>
                   Rental Start Date
                 </label>
                 <input
@@ -88,12 +97,12 @@ export default function ExpenseForm({
                   value={rentalStartDate}
                   onChange={(e) => setRentalStartDate(e.target.value)}
                   required
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-1">
+                <label className={labelClass}>
                   Rental End Date
                 </label>
                 <input
@@ -102,7 +111,7 @@ export default function ExpenseForm({
                   value={rentalEndDate}
                   onChange={(e) => setRentalEndDate(e.target.value)}
                   required
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -111,35 +120,31 @@ export default function ExpenseForm({
       )}
 
       {formError && (
-        <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/30 px-4 py-2.5 text-sm text-rose-300">
+        <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-sm text-rose-300">
           {formError}
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="space-y-5">
+      <form onSubmit={onSubmit} className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
-              Bill Title
-            </label>
+            <label className={labelClass}>Bill Title</label>
             <input
               type="text"
               placeholder="e.g., Meralco Electric Bill"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
-              Category
-            </label>
+            <label className={labelClass}>Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className={selectClass}
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -150,22 +155,18 @@ export default function ExpenseForm({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
-              Date
-            </label>
+            <label className={labelClass}>Date</label>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
-              Total Amount (₱)
-            </label>
+            <label className={labelClass}>Total Amount (₱)</label>
             <input
               type="number"
               step="0.01"
@@ -174,20 +175,20 @@ export default function ExpenseForm({
               value={totalAmount}
               onChange={(e) => onTotalAmountChange(e.target.value)}
               required
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className={inputClass}
             />
           </div>
         </div>
 
         {galas.length > 0 && (
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
+            <label className={labelClass}>
               Gala (optional)
             </label>
             <select
               value={galaId}
               onChange={(e) => onGalaChange(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className={selectClass}
             >
               <option value="">No gala</option>
               {galas.map((g) => (
@@ -196,26 +197,26 @@ export default function ExpenseForm({
                 </option>
               ))}
             </select>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[11px] text-slate-500 mt-1.5">
               Picking a gala fills in its members. They get notified when you save.
             </p>
           </div>
         )}
 
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-300">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-medium text-slate-200">
               Member Shares
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onSplitModeChange("equal")}
-                className={`text-xs px-2.5 py-1 rounded-md border cursor-pointer ${
+                className={`text-xs px-3 py-2 rounded-lg border transition cursor-pointer ${
                   splitMode === "equal"
-                    ? "bg-indigo-600 border-indigo-500 text-white"
-                    : "bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800"
+                    ? "bg-emerald-600 border-emerald-600 text-white"
+                    : "bg-[#0B0F0E] border-[#252D29] text-slate-400 hover:text-white"
                 }`}
               >
                 Split Equally
@@ -224,10 +225,10 @@ export default function ExpenseForm({
               <button
                 type="button"
                 onClick={() => onSplitModeChange("custom")}
-                className={`text-xs px-2.5 py-1 rounded-md border cursor-pointer ${
+                className={`text-xs px-3 py-2 rounded-lg border transition cursor-pointer ${
                   splitMode === "custom"
-                    ? "bg-indigo-600 border-indigo-500 text-white"
-                    : "bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800"
+                    ? "bg-emerald-600 border-emerald-600 text-white"
+                    : "bg-[#0B0F0E] border-[#252D29] text-slate-400 hover:text-white"
                 }`}
               >
                 Custom Amounts
@@ -236,23 +237,23 @@ export default function ExpenseForm({
               <button
                 type="button"
                 onClick={() => onAddMember("")}
-                className="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+                className="text-xs px-3 py-2 rounded-lg bg-[#1C2521] hover:bg-[#26332D] text-slate-200 border border-[#252D29] transition cursor-pointer"
               >
                 + Add Member
               </button>
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             {members.map((member, idx) => (
               <div
                 key={idx}
-                className="flex flex-col sm:flex-row gap-2"
+                className="rounded-lg border border-[#252D29] bg-[#0B0F0E] p-3 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2"
               >
-                <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
                   <div className="flex-1 min-w-0">
                     {idx === 0 ? (
-                      <div className="w-full rounded-lg bg-slate-800 border border-indigo-500/40 px-3 py-2 text-sm text-indigo-300">
+                      <div className="w-full rounded-lg bg-[#141A18] border border-emerald-600/30 px-3 py-2 text-sm text-emerald-400">
                         {member.memberName} (You - Owner)
                       </div>
                     ) : (
@@ -263,13 +264,13 @@ export default function ExpenseForm({
                         onChange={(e) =>
                           onMemberChange(idx, "memberName", e.target.value)
                         }
-                        className="w-full min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                        className={inputClass}
                       />
                     )}
                   </div>
 
                   {idx === 0 ? (
-                    <div className="w-full sm:w-44 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-slate-400">
+                    <div className="w-full sm:w-44 rounded-lg bg-[#141A18] border border-[#252D29] px-3 py-2 text-xs text-slate-500">
                       Your account
                     </div>
                   ) : (
@@ -278,7 +279,7 @@ export default function ExpenseForm({
                       onChange={(e) =>
                         onMemberChange(idx, "memberUserId", e.target.value)
                       }
-                      className="w-full sm:w-44 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full sm:w-44 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
                     >
                       <option value="">Unlinked member</option>
                       {friends.map((friend) => (
@@ -309,7 +310,7 @@ export default function ExpenseForm({
                     onMemberChange(idx, "amount", e.target.value)
                   }
                   required
-                  className="w-full sm:w-36 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-600"
                 />
 
                 <select
@@ -317,7 +318,7 @@ export default function ExpenseForm({
                   onChange={(e) =>
                     onMemberChange(idx, "paymentMethod", e.target.value)
                   }
-                  className="w-full sm:w-36 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
                 >
                   {PAYMENT_METHODS.map((pm) => (
                     <option key={pm} value={pm}>
@@ -326,7 +327,7 @@ export default function ExpenseForm({
                   ))}
                 </select>
 
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 cursor-pointer">
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#141A18] border border-[#252D29] text-xs text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(member.isPaid)}
@@ -342,7 +343,7 @@ export default function ExpenseForm({
                   <button
                     type="button"
                     onClick={() => onRemoveMember(idx)}
-                    className="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs border border-rose-500/20 cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs border border-rose-500/20 transition cursor-pointer"
                   >
                     Remove
                   </button>
@@ -352,11 +353,11 @@ export default function ExpenseForm({
           </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-2 border-t border-[#252D29]">
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2.5 text-sm font-medium text-white cursor-pointer"
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-sm font-medium text-white transition cursor-pointer"
           >
             {submitting
               ? "Saving..."

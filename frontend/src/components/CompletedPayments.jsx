@@ -15,7 +15,7 @@ function getOrderStatus(status) {
     },
     processing: {
       label: "Being Processed",
-      color: "text-blue-400",
+      color: "text-sky-400",
     },
     confirmed: {
       label: "Ready",
@@ -27,11 +27,11 @@ function getOrderStatus(status) {
     },
     rejected: {
       label: "Rejected",
-      color: "text-red-400",
+      color: "text-rose-400",
     },
     cancelled: {
       label: "Cancelled",
-      color: "text-red-400",
+      color: "text-rose-400",
     },
     not_created: {
       label: "Order Not Created",
@@ -41,7 +41,7 @@ function getOrderStatus(status) {
 
   return statuses[status] || {
     label: "Not Applicable",
-    color: "text-slate-400",
+    color: "text-gray-400",
   };
 }
 
@@ -57,7 +57,7 @@ function getPayoutStatus(status) {
     },
     Processing: {
       label: "Processing",
-      color: "text-blue-400",
+      color: "text-sky-400",
     },
     Completed: {
       label: "Completed",
@@ -65,7 +65,7 @@ function getPayoutStatus(status) {
     },
     Failed: {
       label: "Failed",
-      color: "text-red-400",
+      color: "text-rose-400",
     },
     Refunded: {
       label: "Refunded",
@@ -73,7 +73,7 @@ function getPayoutStatus(status) {
     },
     "Not yet processed": {
       label: "Not yet processed",
-      color: "text-slate-400",
+      color: "text-gray-400",
     },
   };
 
@@ -97,7 +97,7 @@ function OrderTimeline({ status }) {
 
   if (status === "rejected" || status === "cancelled") {
     return (
-      <p className="text-sm font-semibold text-red-400">
+      <p className="text-sm font-semibold text-rose-400">
         Order {status}
       </p>
     );
@@ -123,14 +123,14 @@ function OrderTimeline({ status }) {
         return (
           <div key={step} className="space-y-2">
             <div
-              className={`h-2 rounded-full ${
-                completed ? "bg-emerald-400" : "bg-slate-700"
+              className={`h-1.5 rounded-full ${
+                completed ? "bg-emerald-500" : "bg-[#303B35]"
               }`}
             />
 
             <p
               className={`text-xs text-center ${
-                completed ? "text-emerald-400" : "text-slate-500"
+                completed ? "text-emerald-400" : "text-gray-500"
               }`}
             >
               {step}
@@ -187,11 +187,17 @@ export default function CompletedPayments({ token }) {
   }, [token]);
 
   if (loading) {
-    return <p className="text-slate-400">Loading completed payments...</p>;
+    return (
+      <p className="text-sm text-gray-400">
+        Loading completed payments...
+      </p>
+    );
   }
 
   if (error) {
-    return <p className="text-red-400">{error}</p>;
+    return (
+      <p className="text-sm text-rose-400">{error}</p>
+    );
   }
 
   const displayedPayments = payments.slice(0, 5);
@@ -202,14 +208,16 @@ export default function CompletedPayments({ token }) {
         <h2 className="text-xl font-semibold text-white">
           Completed Payments
         </h2>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-gray-400">
           Fully funded ambagans and Marketplace orders.
         </p>
       </div>
 
       {payments.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 p-6 text-center">
-          <p className="text-slate-400">No completed payments yet.</p>
+        <div className="rounded-xl border border-[#252D29] bg-[#141A18] p-8 text-center">
+          <p className="text-sm text-gray-400">
+            No completed payments yet.
+          </p>
         </div>
       ) : (
         <>
@@ -229,15 +237,15 @@ export default function CompletedPayments({ token }) {
               return (
                 <div
                   key={payment.id}
-                  className="rounded-xl border border-slate-800 bg-slate-900 p-5 space-y-3"
+                  className="rounded-xl border border-[#252D29] bg-[#141A18] p-5 space-y-4"
                 >
-                  <div className="flex flex-wrap justify-between gap-2">
+                  <div className="flex flex-wrap justify-between items-start gap-3">
                     <h3 className="font-semibold text-white">
                       {payment.title}
                     </h3>
 
                     <span
-                      className={`text-xs rounded-full px-3 py-1 ${
+                      className={`text-xs font-medium rounded-md px-3 py-1 ${
                         fullyFunded
                           ? "bg-emerald-500/10 text-emerald-400"
                           : "bg-amber-500/10 text-amber-400"
@@ -247,42 +255,52 @@ export default function CompletedPayments({ token }) {
                     </span>
                   </div>
 
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-gray-400">
                     {payment.listingTitle || "Custom Bill"}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm">
                     <div>
-                      <p className="text-slate-500">Total Amount</p>
-                      <p className="text-white">
-                        {formatCurrency(totalAmount)}
+                      <p className="text-xs text-gray-500 mb-1">
+                        Total Amount
+                      </p>
+                      <p className="text-white font-medium">
+                        ₱{formatCurrency(totalAmount)}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-slate-500">Collected</p>
-                      <p className="text-white">
-                        {formatCurrency(totalPaid)}
+                      <p className="text-xs text-gray-500 mb-1">
+                        Collected
+                      </p>
+                      <p className="text-emerald-400 font-medium">
+                        ₱{formatCurrency(totalPaid)}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-slate-500">Paid Shares</p>
-                      <p className="text-white">
+                      <p className="text-xs text-gray-500 mb-1">
+                        Paid Shares
+                      </p>
+                      <p className="text-white font-medium">
                         {payment.paidShares || 0} / {payment.totalShares || 0}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-slate-500">Order Status</p>
-                      <p className={orderStatus.color}>
+                      <p className="text-xs text-gray-500 mb-1">
+                        Order Status
+                      </p>
+                      <p className={`font-medium ${orderStatus.color}`}>
                         {orderStatus.label}
                       </p>
                     </div>
 
                     {payment.orderStatus && (
-                      <div className="col-span-2 border-t border-slate-800 pt-3 space-y-3">
-                        <p className="text-slate-500">Order Tracking</p>
+                      <div className="col-span-2 border-t border-[#252D29] pt-4 space-y-4">
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                          Order Tracking
+                        </p>
 
                         <OrderTimeline status={payment.orderStatus} />
 
@@ -292,9 +310,11 @@ export default function CompletedPayments({ token }) {
                       </div>
                     )}
 
-                    <div className="col-span-2 border-t border-slate-800 pt-3">
-                      <p className="text-slate-500">Payout Status</p>
-                      <p className={payoutStatus.color}>
+                    <div className="col-span-2 border-t border-[#252D29] pt-4">
+                      <p className="text-xs text-gray-500 mb-1">
+                        Payout Status
+                      </p>
+                      <p className={`font-medium ${payoutStatus.color}`}>
                         {payoutStatus.label}
                       </p>
                     </div>
@@ -305,7 +325,7 @@ export default function CompletedPayments({ token }) {
           </div>
 
           {payments.length > 5 && (
-            <p className="text-center text-sm text-slate-500">
+            <p className="text-center text-sm text-gray-500">
               Showing 5 of {payments.length} purchase histories.
             </p>
           )}

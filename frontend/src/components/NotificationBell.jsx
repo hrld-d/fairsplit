@@ -42,32 +42,32 @@ export default function NotificationBell({
       <button
         type="button"
         onClick={handleBellClick}
-        className="relative text-xs px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
+        className="relative text-xs px-3 py-2 rounded-lg bg-[#141A18] hover:bg-[#1C2521] text-gray-300 border border-[#252D29] transition-colors"
       >
         🔔
         {totalCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 text-[10px] bg-indigo-500 text-white rounded-full px-1.5 py-0.5">
+          <span className="absolute -top-1.5 -right-1.5 text-[10px] bg-emerald-500 text-[#0B0F0E] font-bold rounded-full px-1.5 py-0.5">
             {totalCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl bg-slate-900 border border-slate-800 shadow-xl z-[100]">
-          <div className="p-3 border-b border-slate-800">
+        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] max-h-96 overflow-y-auto rounded-xl bg-[#141A18] border border-[#252D29] shadow-2xl z-[100]">
+          <div className="p-3 border-b border-[#252D29]">
             <h3 className="text-sm font-semibold text-white">
               Notifications
             </h3>
           </div>
 
           {showInvitations && (
-            <div className="p-3 border-b border-slate-800">
-              <h4 className="text-xs font-semibold text-indigo-400 mb-3">
+            <div className="p-3 border-b border-[#252D29]">
+              <h4 className="text-xs font-semibold text-emerald-400 mb-3">
                 AMBAGAN INVITATIONS ({invitations.length})
               </h4>
 
               {invitations.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-gray-500">
                   No pending ambagan invitations.
                 </p>
               ) : (
@@ -75,23 +75,23 @@ export default function NotificationBell({
                   {invitations.map((invitation) => (
                     <div
                       key={invitation.id}
-                      className="rounded-lg border border-slate-700 bg-slate-800/60 p-3"
+                      className="rounded-lg border border-[#252D29] bg-[#0B0F0E] p-3"
                     >
                       <p className="text-sm font-semibold text-white">
                         {invitation.expenseTitle}
                       </p>
 
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-gray-400 mt-1">
                         Invited by @{invitation.inviterUsername}
                       </p>
 
                       {invitation.listingTitle && (
-                        <p className="text-xs text-slate-400 mt-1">
+                        <p className="text-xs text-gray-400 mt-1">
                           Marketplace: {invitation.listingTitle}
                         </p>
                       )}
 
-                      <p className="text-sm text-indigo-300 mt-2">
+                      <p className="text-sm text-emerald-400 mt-2 font-medium">
                         Your share: ₱
                         {Number(invitation.amount || 0).toLocaleString(
                           "en-PH",
@@ -109,7 +109,7 @@ export default function NotificationBell({
                           onClick={() =>
                             handleResponse(invitation.id, "accept")
                           }
-                          className="flex-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold py-2"
+                          className="flex-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#0B0F0E] text-xs font-semibold py-2 transition-colors"
                         >
                           {respondingId === invitation.id
                             ? "Please wait..."
@@ -122,7 +122,7 @@ export default function NotificationBell({
                           onClick={() =>
                             handleResponse(invitation.id, "reject")
                           }
-                          className="flex-1 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-xs font-semibold py-2"
+                          className="flex-1 rounded-lg bg-[#252D29] hover:bg-[#303B35] disabled:opacity-50 text-gray-300 text-xs font-semibold py-2 transition-colors"
                         >
                           Reject
                         </button>
@@ -135,24 +135,24 @@ export default function NotificationBell({
           )}
 
           <div>
-            <h4 className="text-xs font-semibold text-slate-400 px-3 pt-3">
+            <h4 className="text-xs font-semibold text-gray-400 px-3 pt-3">
               GENERAL NOTIFICATIONS
             </h4>
 
             {notifications.length === 0 ? (
-              <p className="p-3 text-sm text-slate-500">
+              <p className="p-3 text-sm text-gray-500">
                 No notifications yet.
               </p>
             ) : (
               notifications.map((n) => (
                 <div
                   key={n.id}
-                  className={`p-3 border-b border-slate-800 ${
-                    !isRead(n) ? "bg-indigo-500/10" : ""
+                  className={`p-3 border-b border-[#252D29] ${
+                    !isRead(n) ? "bg-emerald-500/5" : ""
                   }`}
                 >
-                  <p className="text-sm text-slate-200">{n.message}</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm text-gray-200">{n.message}</p>
+                  <p className="text-xs text-gray-500 mt-1">
                     {new Date(
                       n.created_at || n.createdAt
                     ).toLocaleString()}

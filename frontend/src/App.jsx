@@ -38,6 +38,16 @@ const USER_TABS = [
   { id: "completed-payments", label: "Completed Payments" },
 ];
 
+const APP_BG = "min-h-screen bg-[#0B0F0E] text-slate-100";
+const CONTAINER = "max-w-6xl mx-auto space-y-8";
+const BORDER = "border-[#252D29]";
+const CARD = "bg-[#141A18] border border-[#252D29] rounded-xl";
+const BUTTON = "text-xs px-4 py-2 rounded-lg transition";
+const PRIMARY = `${BUTTON} bg-[#10B981] hover:bg-[#0EA371] text-[#07130F] font-semibold`;
+const SECONDARY = `${BUTTON} bg-[#141A18] hover:bg-[#1C2521] text-slate-300 border border-[#252D29]`;
+const ACTIVE_NAV = "border-emerald-500 text-emerald-400";
+const INACTIVE_NAV = "border-transparent text-slate-400 hover:text-white";
+
 function getClearedIds(userId) {
   try {
     return JSON.parse(
@@ -664,9 +674,9 @@ export default function App() {
 
   if (isAdmin) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
+      <div className={`${APP_BG} py-8 px-4 sm:px-6`}>
         <div className="max-w-5xl mx-auto space-y-8">
-          <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
+          <header className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b ${BORDER} pb-5`}>
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
               <p className="text-sm text-slate-400 mt-1">Administrator Portal</p>
@@ -675,10 +685,10 @@ export default function App() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => setProfileOpen(true)} className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">
+              <button onClick={() => setProfileOpen(true)} className={PRIMARY}>
                 Profile
               </button>
-              <button onClick={handleLogout} className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+              <button onClick={handleLogout} className={SECONDARY}>
                 Log Out
               </button>
             </div>
@@ -696,9 +706,9 @@ export default function App() {
 
   if (isBusinessOwner) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto space-y-8">
-          <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className={`${APP_BG} py-8 px-4 sm:px-6`}>
+        <div className={CONTAINER}>
+          <header className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b ${BORDER} pb-5`}>
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
               <p className="text-sm text-slate-400 mt-1">Business Owner Portal</p>
@@ -708,17 +718,23 @@ export default function App() {
             </div>
             <div className="flex items-center gap-3">
               <NotificationBell notifications={notifications} onMarkRead={handleMarkNotificationRead} showInvitations={false} />
-              <button onClick={() => setProfileOpen(true)} className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Profile</button>
-              <button onClick={handleLogout} className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Log Out</button>
+              <button onClick={() => setProfileOpen(true)} className={PRIMARY}>Profile</button>
+              <button onClick={handleLogout} className={SECONDARY}>Log Out</button>
             </div>
           </header>
 
-          <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
+          <nav className={`flex gap-2 border-b ${BORDER} overflow-x-auto`}>
             {[
               ["business-orders", "Business Orders"],
               ["marketplace", "Marketplace"],
             ].map(([id, label]) => (
-              <button key={id} onClick={() => setView(id)} className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap ${view === id ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>
+              <button
+                key={id}
+                onClick={() => setView(id)}
+                className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap transition ${
+                  view === id ? ACTIVE_NAV : INACTIVE_NAV
+                }`}
+              >
                 {label}
               </button>
             ))}
@@ -736,29 +752,37 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-8">
-        <header className="relative z-40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-5">
+    <div className={`${APP_BG} py-8 px-4 sm:px-6`}>
+      <div className={CONTAINER}>
+        <header className={`relative z-40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b ${BORDER} pb-5`}>
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
             <p className="text-sm text-slate-400 mt-1">
               Signed in as <strong className="text-slate-200">{user?.username || user?.name}</strong>
-              {user?.username && <span className="text-indigo-400"> (@{user.username})</span>}
+              {user?.username && <span className="text-emerald-400"> (@{user.username})</span>}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <NotificationBell notifications={notifications} onMarkRead={handleMarkNotificationRead} invitations={invitations} onRespondInvitation={handleRespondToInvitation} showInvitations={true} />
-            <button onClick={() => setProfileOpen(true)} className="text-xs px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Profile</button>
-            <button onClick={handleLogout} className="text-xs px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Log Out</button>
+            <button onClick={() => setProfileOpen(true)} className={PRIMARY}>Profile</button>
+            <button onClick={handleLogout} className={SECONDARY}>Log Out</button>
           </div>
         </header>
 
-        <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
+        <nav className={`flex gap-2 border-b ${BORDER} overflow-x-auto`}>
           {USER_TABS.map((tab) => (
-            <button key={tab.id} onClick={() => setView(tab.id)} className={`pb-3 px-3 text-sm border-b-2 transition whitespace-nowrap ${view === tab.id ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>
+            <button
+              key={tab.id}
+              onClick={() => setView(tab.id)}
+              className={`pb-3 px-3 text-sm border-b-2 transition whitespace-nowrap ${
+                view === tab.id ? ACTIVE_NAV : INACTIVE_NAV
+              }`}
+            >
               {tab.label}
               {tab.id === "friends" && incomingRequests.length > 0 && (
-                <span className="ml-2 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">{incomingRequests.length}</span>
+                <span className="ml-2 text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded">
+                  {incomingRequests.length}
+                </span>
               )}
             </button>
           ))}
@@ -768,15 +792,18 @@ export default function App() {
 
         {view === "overview" && (
           <>
-            <SummaryCards totalShared={totalShared} totalCollected={totalCollected} totalPending={totalPending} />
+            <SummaryCards
+              totalShared={totalShared}
+              totalCollected={totalCollected}
+              totalPending={totalPending}
+            />
 
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={handleClearDashboard}
-                className="text-sm px-4 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition"
+                className="text-sm px-4 py-2 rounded-lg border border-rose-900/60 bg-rose-950/30 text-rose-400 hover:bg-rose-950/60 transition"
               >
-                <span className="mr-2">✕</span>
                 Clear Dashboard
               </button>
             </div>
@@ -861,7 +888,7 @@ export default function App() {
         )}
 
         {error && (
-          <p className="text-sm text-red-400">{error}</p>
+          <p className="text-sm text-rose-400">{error}</p>
         )}
       </div>
     </div>

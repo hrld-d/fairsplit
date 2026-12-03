@@ -1,8 +1,6 @@
+
 import { useEffect, useMemo, useState } from "react";
-import {
-  createListing,
-  getListings,
-} from "../services/api";
+import { createListing, getListings } from "../services/api";
 import { formatCurrency } from "../config/constants";
 
 const FILTERS = [
@@ -63,7 +61,6 @@ export default function Marketplace({ token, onAddToAmbagan }) {
     try {
       setLoading(true);
       setError("");
-
       const data = await getListings(token);
       setListings(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -75,21 +72,11 @@ export default function Marketplace({ token, onAddToAmbagan }) {
 
   async function loadApplication() {
     try {
-      const res = await fetch(
-        `${API_URL}/api/business-applications/my`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
+      const res = await fetch(`${API_URL}/api/business-applications/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to load application.");
-      }
-
+      if (!res.ok) throw new Error(data.message || "Failed to load application.");
       setApplication(data);
     } catch (err) {
       setError(err.message || "Failed to load business application.");
@@ -99,17 +86,10 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   async function loadMyListings() {
     try {
       const res = await fetch(`${API_URL}/api/listings/my`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-
       const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to load your listings.");
-      }
-
+      if (!res.ok) throw new Error(data.message || "Failed to load your listings.");
       setMyListings(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || "Failed to load your listings.");
@@ -117,10 +97,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   }
 
   async function loadMarketplace() {
-    await Promise.all([
-      loadListings(),
-      loadApplication(),
-    ]);
+    await Promise.all([loadListings(), loadApplication()]);
   }
 
   useEffect(() => {
@@ -128,9 +105,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   }, [token]);
 
   useEffect(() => {
-    if (isApproved) {
-      loadMyListings();
-    }
+    if (isApproved) loadMyListings();
   }, [isApproved, token]);
 
   function handleFormChange(e) {
@@ -153,11 +128,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
       setForm(INITIAL_FORM);
       setShowForm(false);
       setSuccess(result.message || "Listing created successfully.");
-
-      await Promise.all([
-        loadListings(),
-        loadMyListings(),
-      ]);
+      await Promise.all([loadListings(), loadMyListings()]);
     } catch (err) {
       setError(err.message || "Failed to create listing.");
     } finally {
@@ -168,11 +139,8 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   const filteredListings = useMemo(() => {
     return listings.filter((listing) => {
       const matchesCategory =
-        category === "All" ||
-        listing.listing_type === category.toLowerCase();
-
+        category === "All" || listing.listing_type === category.toLowerCase();
       const query = search.toLowerCase();
-
       const matchesSearch =
         listing.title?.toLowerCase().includes(query) ||
         listing.description?.toLowerCase().includes(query) ||
@@ -185,11 +153,9 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   function renderListings(items) {
     if (items.length === 0) {
       return (
-        <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-xl">
-          <h3 className="text-lg font-semibold text-white">
-            No listings found
-          </h3>
-          <p className="text-sm text-slate-400 mt-2">
+        <div className="text-center py-16 bg-[#141A18] border border-[#252D29] rounded-xl">
+          <h3 className="text-lg font-semibold text-white">No listings found</h3>
+          <p className="text-sm text-gray-500 mt-2">
             Try another search or check back later.
           </p>
         </div>
@@ -201,54 +167,49 @@ export default function Marketplace({ token, onAddToAmbagan }) {
         {items.map((listing) => (
           <article
             key={listing.id}
-            className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden hover:border-indigo-500/60 transition"
+            className="bg-[#141A18] border border-[#252D29] rounded-xl overflow-hidden hover:border-emerald-500/50 transition-colors"
           >
             {listing.image_url ? (
               <img
                 src={listing.image_url}
                 alt={listing.title}
-                className="w-full h-48 object-cover"
+                className="w-full h-48 object-cover bg-[#0B0F0E]"
               />
             ) : (
-              <div className="w-full h-48 bg-slate-800 flex items-center justify-center text-slate-500">
+              <div className="w-full h-48 bg-[#0B0F0E] flex items-center justify-center text-gray-500 text-sm">
                 No image available
               </div>
             )}
 
             <div className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold text-white">
-                  {listing.title}
-                </h3>
-                <span className="text-xs text-indigo-300 bg-indigo-500/10 px-2 py-1 rounded-full capitalize">
+                <h3 className="font-semibold text-white">{listing.title}</h3>
+                <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md capitalize shrink-0">
                   {listing.listing_type}
                 </span>
               </div>
 
-              <p className="text-sm text-slate-400 line-clamp-2">
+              <p className="text-sm text-gray-400 line-clamp-2">
                 {listing.description || "No description available."}
               </p>
 
               {listing.location && (
-                <p className="text-xs text-slate-500">
-                  {listing.location}
-                </p>
+                <p className="text-xs text-gray-500">{listing.location}</p>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between pt-3 border-t border-[#252D29]">
                 <div>
-                  <p className="text-xs text-slate-500">Price</p>
+                  <p className="text-xs text-gray-500">Price</p>
                   <p className="font-semibold text-white">
                     ₱{formatCurrency(listing.price)}
                   </p>
                 </div>
-
                 <button
                   type="button"
                   onClick={() => setSelectedListing(listing)}
-                  className="text-sm text-indigo-400 hover:text-indigo-300"
+                  className="text-sm text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
                 >
-                  View details
+                  View details →
                 </button>
               </div>
             </div>
@@ -264,28 +225,28 @@ export default function Marketplace({ token, onAddToAmbagan }) {
         <button
           type="button"
           onClick={() => setSelectedListing(null)}
-          className="text-sm text-indigo-400 hover:text-indigo-300"
+          className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
         >
           ← Back to Marketplace
         </button>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div className="w-full max-w-6xl mx-auto bg-[#141A18] border border-[#252D29] rounded-xl overflow-hidden">
           {selectedListing.image_url ? (
             <img
               src={selectedListing.image_url}
               alt={selectedListing.title}
-              className="w-full h-64 sm:h-80 object-cover"
+              className="w-full max-h-[650px] min-h-[350px] sm:min-h-[450px] object-contain bg-[#0B0F0E]"
             />
           ) : (
-            <div className="w-full h-64 sm:h-80 bg-slate-800 flex items-center justify-center text-slate-500">
+            <div className="w-full h-64 sm:h-80 bg-[#0B0F0E] flex items-center justify-center text-gray-500 text-sm">
               No image available
             </div>
           )}
 
           <div className="p-5 sm:p-7 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div>
-                <span className="text-xs text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-full capitalize">
+                <span className="text-xs text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-md capitalize">
                   {selectedListing.listing_type}
                 </span>
 
@@ -294,32 +255,32 @@ export default function Marketplace({ token, onAddToAmbagan }) {
                 </h2>
 
                 {selectedListing.location && (
-                  <p className="text-sm text-slate-400 mt-2">
+                  <p className="text-sm text-gray-400 mt-2">
                     <span className="mr-1">📍</span>
                     {selectedListing.location}
                   </p>
                 )}
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 min-w-40">
-                <p className="text-xs text-slate-500">Listed Price</p>
-                <p className="text-2xl font-bold text-white mt-1">
+              <div className="bg-[#0B0F0E] border border-[#252D29] rounded-lg p-4 min-w-40">
+                <p className="text-xs text-gray-500">Listed Price</p>
+                <p className="text-2xl font-bold text-emerald-400 mt-1">
                   ₱{formatCurrency(selectedListing.price)}
                 </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-800 pt-5">
+            <div className="border-t border-[#252D29] pt-5">
               <h3 className="text-lg font-semibold text-white">
                 About this listing
               </h3>
-              <p className="text-sm text-slate-300 leading-7 mt-2 whitespace-pre-wrap">
+              <p className="text-sm text-gray-300 leading-7 mt-2 whitespace-pre-wrap">
                 {selectedListing.description || "No description available."}
               </p>
             </div>
 
             {selectedListing.external_url && (
-              <div className="border-t border-slate-800 pt-5">
+              <div className="border-t border-[#252D29] pt-5">
                 <h3 className="text-sm font-semibold text-white">
                   Website or Booking Link
                 </h3>
@@ -327,24 +288,23 @@ export default function Marketplace({ token, onAddToAmbagan }) {
                   href={selectedListing.external_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block text-sm text-indigo-400 hover:text-indigo-300 mt-2 break-all"
+                  className="inline-block text-sm text-emerald-400 hover:text-emerald-300 mt-2 break-all"
                 >
-                  Visit business website
+                  Visit business website ↗
                 </a>
               </div>
             )}
 
             {!isBusinessOwner && !isAdmin && (
-              <div className="border-t border-slate-800 pt-5">
-                <p className="text-sm text-slate-400 mb-4">
+              <div className="border-t border-[#252D29] pt-5">
+                <p className="text-sm text-gray-400 mb-4">
                   Want to visit or purchase this with your friends? Start an
                   ambagan and split the cost.
                 </p>
-
                 <button
                   type="button"
                   onClick={() => onAddToAmbagan(selectedListing)}
-                  className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-6 py-3 rounded-lg"
+                  className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-[#0B0F0E] font-semibold px-6 py-3 rounded-lg transition-colors"
                 >
                   Add to Ambagan
                 </button>
@@ -360,7 +320,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
     <section className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-white">Marketplace</h2>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-gray-400 mt-1">
           Discover places, activities, and products to share with friends.
         </p>
       </div>
@@ -372,45 +332,42 @@ export default function Marketplace({ token, onAddToAmbagan }) {
       )}
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-sm text-red-300">
+        <div className="bg-rose-500/10 border border-rose-500/30 rounded-lg p-4 text-sm text-rose-300">
           {error}
         </div>
       )}
 
       {isPending && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5">
-          <h3 className="font-semibold text-amber-300">
-            Application Pending
-          </h3>
-          <p className="text-sm text-slate-300 mt-2">
-            Your business registration is waiting for admin approval.
-            You can browse the marketplace while waiting.
+          <h3 className="font-semibold text-amber-300">Application Pending</h3>
+          <p className="text-sm text-gray-300 mt-2">
+            Your business registration is waiting for admin approval. You can
+            browse the marketplace while waiting.
           </p>
         </div>
       )}
 
       {isRejected && (
         <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-5">
-          <h3 className="font-semibold text-rose-300">
-            Application Rejected
-          </h3>
-          <p className="text-sm text-slate-300 mt-2">
-            Your business application was not approved. Please contact the administrator for more information.
+          <h3 className="font-semibold text-rose-300">Application Rejected</h3>
+          <p className="text-sm text-gray-300 mt-2">
+            Your business application was not approved. Please contact the
+            administrator for more information.
           </p>
         </div>
       )}
 
       {isApproved && (
-        <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
+        <div className="flex flex-wrap gap-2 border-b border-[#252D29] pb-4">
           <button
             onClick={() => {
               setActiveTab("browse");
               setShowForm(false);
             }}
-            className={`px-4 py-2 rounded-lg text-sm ${
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               activeTab === "browse"
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-900 text-slate-400"
+                ? "bg-emerald-500 text-[#0B0F0E]"
+                : "bg-[#141A18] border border-[#252D29] text-gray-400 hover:text-white"
             }`}
           >
             Browse Marketplace
@@ -421,10 +378,10 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               setActiveTab("my-listings");
               setShowForm(false);
             }}
-            className={`px-4 py-2 rounded-lg text-sm ${
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               activeTab === "my-listings"
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-900 text-slate-400"
+                ? "bg-emerald-500 text-[#0B0F0E]"
+                : "bg-[#141A18] border border-[#252D29] text-gray-400 hover:text-white"
             }`}
           >
             My Listings
@@ -437,7 +394,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               setError("");
               setSuccess("");
             }}
-            className="px-4 py-2 rounded-lg text-sm bg-emerald-600 hover:bg-emerald-500 text-white"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1C2521] border border-[#303B35] text-emerald-400 hover:bg-[#252D29] transition-colors"
           >
             {showForm ? "Cancel" : "+ Add Listing"}
           </button>
@@ -447,14 +404,12 @@ export default function Marketplace({ token, onAddToAmbagan }) {
       {showForm && isApproved && (
         <form
           onSubmit={handleSubmit}
-          className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4"
+          className="bg-[#141A18] border border-[#252D29] rounded-xl p-5 space-y-4"
         >
-          <h3 className="text-lg font-semibold text-white">
-            Create a Listing
-          </h3>
+          <h3 className="text-lg font-semibold text-white">Create a Listing</h3>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
+            <label className="block text-sm text-gray-300 mb-2">
               Listing Title
             </label>
             <input
@@ -464,12 +419,12 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               required
               maxLength={150}
               placeholder="Example: Beach Resort Package"
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+              className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
+            <label className="block text-sm text-gray-300 mb-2">
               Description
             </label>
             <textarea
@@ -478,20 +433,20 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               onChange={handleFormChange}
               rows="3"
               placeholder="Describe the listing..."
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+              className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-slate-300 mb-2">
+              <label className="block text-sm text-gray-300 mb-2">
                 Category
               </label>
               <select
                 name="listingType"
                 value={form.listingType}
                 onChange={handleFormChange}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+                className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white outline-none focus:border-emerald-500"
               >
                 {FILTERS.filter((item) => item !== "All").map((item) => (
                   <option key={item} value={item.toLowerCase()}>
@@ -502,7 +457,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
             </div>
 
             <div>
-              <label className="block text-sm text-slate-300 mb-2">
+              <label className="block text-sm text-gray-300 mb-2">
                 Price (₱)
               </label>
               <input
@@ -514,40 +469,36 @@ export default function Marketplace({ token, onAddToAmbagan }) {
                 onChange={handleFormChange}
                 required
                 placeholder="0.00"
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+                className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
-              Location
-            </label>
+            <label className="block text-sm text-gray-300 mb-2">Location</label>
             <input
               name="location"
               value={form.location}
               onChange={handleFormChange}
               placeholder="Example: Batangas, Philippines"
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+              className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
-              Image URL
-            </label>
+            <label className="block text-sm text-gray-300 mb-2">Image URL</label>
             <input
               name="imageUrl"
               type="url"
               value={form.imageUrl}
               onChange={handleFormChange}
               placeholder="https://example.com/image.jpg"
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+              className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
+            <label className="block text-sm text-gray-300 mb-2">
               External Website or Booking Link
             </label>
             <input
@@ -556,14 +507,14 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               value={form.externalUrl}
               onChange={handleFormChange}
               placeholder="https://example.com"
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white"
+              className="w-full bg-[#0B0F0E] border border-[#303B35] rounded-lg px-3 py-2.5 text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium py-3 rounded-lg"
+            className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#0B0F0E] font-semibold py-3 rounded-lg transition-colors"
           >
             {submitting ? "Submitting..." : "Publish Listing"}
           </button>
@@ -578,13 +529,13 @@ export default function Marketplace({ token, onAddToAmbagan }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search listings or locations..."
-              className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-indigo-500"
+              className="flex-1 bg-[#141A18] border border-[#303B35] rounded-lg px-4 py-3 text-sm text-white placeholder:text-gray-600 outline-none focus:border-emerald-500"
             />
 
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm text-white outline-none"
+              className="bg-[#141A18] border border-[#303B35] rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
             >
               {FILTERS.map((filter) => (
                 <option key={filter} value={filter}>
@@ -595,7 +546,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
           </div>
 
           {loading ? (
-            <p className="text-center text-slate-400 py-10">
+            <p className="text-center text-gray-400 py-10">
               Loading marketplace...
             </p>
           ) : (
@@ -608,11 +559,10 @@ export default function Marketplace({ token, onAddToAmbagan }) {
         <>
           <div>
             <h3 className="text-lg font-semibold text-white">My Listings</h3>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-gray-400 mt-1">
               Manage and view the listings published by your business.
             </p>
           </div>
-
           {renderListings(myListings)}
         </>
       )}

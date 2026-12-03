@@ -18,7 +18,7 @@ export default function ExpensesList({
   onDeleteExpense,
 }) {
   return (
-    <section className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-5">
+    <section className="rounded-xl bg-[#141A18] border border-[#252D29] p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-white">Shared Bills</h2>
 
@@ -28,13 +28,13 @@ export default function ExpensesList({
             placeholder="Search title..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+            className="rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-600"
           />
 
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+            className="rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-emerald-600"
           >
             <option value="All">All Categories</option>
             {CATEGORIES.map((cat) => (
@@ -47,7 +47,7 @@ export default function ExpensesList({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+            className="rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-emerald-600"
           >
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
@@ -58,7 +58,7 @@ export default function ExpensesList({
             type="button"
             onClick={onExportCsv}
             disabled={expenses.length === 0}
-            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-3 py-2 text-xs font-medium text-white transition cursor-pointer"
           >
             Export CSV
           </button>
@@ -66,7 +66,7 @@ export default function ExpensesList({
       </div>
 
       {error && (
-        <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">
+        <div className="rounded-lg bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-sm text-rose-300">
           {error}
         </div>
       )}
@@ -88,37 +88,37 @@ export default function ExpensesList({
             return (
               <div
                 key={expense.id}
-                className="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3"
+                className="rounded-xl bg-[#0B0F0E] border border-[#252D29] p-4 space-y-4 transition hover:border-[#34443C]"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <h3 className="font-semibold text-white text-base">
                         {expense.title}
                       </h3>
 
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                      <span className="text-xs px-2.5 py-1 rounded-md bg-[#1C2521] text-slate-300">
                         {expense.category}
                       </span>
 
                       <span
-                        className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                        className={`text-xs px-2.5 py-1 rounded-md font-medium ${
                           expense.status === "Settled"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-amber-500/15 text-amber-400"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
                         }`}
                       >
                         {expense.status}
                       </span>
 
                       {!isOwner && (
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300">
+                        <span className="text-xs px-2.5 py-1 rounded-md bg-[#1C2521] text-slate-400">
                           Shared by @{expense.ownerUsername}
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-slate-500 mt-2">
                       Date: {expense.date} • Total:{" "}
                       <span className="text-slate-200 font-medium">
                         ₱{formatCurrency(expense.totalAmount)}
@@ -131,7 +131,7 @@ export default function ExpensesList({
                       <button
                         type="button"
                         onClick={() => onEditExpense(expense)}
-                        className="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                        className="text-xs px-3 py-2 rounded-lg bg-[#1C2521] hover:bg-[#26332D] text-slate-300 transition cursor-pointer"
                       >
                         Edit
                       </button>
@@ -139,7 +139,7 @@ export default function ExpensesList({
                       <button
                         type="button"
                         onClick={() => onDeleteExpense(expense.id)}
-                        className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                        className="text-xs px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
                       >
                         Delete
                       </button>
@@ -148,12 +148,12 @@ export default function ExpensesList({
                 </div>
 
                 {listing && (
-                  <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 space-y-2">
+                  <div className="rounded-lg border border-[#34443C] bg-[#141A18] p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-indigo-300">
+                      <span className="text-xs font-medium text-emerald-400">
                         Marketplace Listing
                       </span>
-                      <span className="text-[10px] text-indigo-400">
+                      <span className="text-[10px] text-slate-500">
                         {listing.listingType || "Business"}
                       </span>
                     </div>
@@ -163,7 +163,7 @@ export default function ExpensesList({
                     </h4>
 
                     {listing.location && (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Location: {listing.location}
                       </p>
                     )}
@@ -175,7 +175,7 @@ export default function ExpensesList({
                     )}
 
                     {listing.price != null && (
-                      <p className="text-sm text-indigo-300 font-medium">
+                      <p className="text-sm text-emerald-400 font-medium">
                         ₱{formatCurrency(listing.price)}
                       </p>
                     )}
@@ -193,7 +193,7 @@ export default function ExpensesList({
                         href={listing.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-block text-xs text-indigo-300 hover:text-indigo-200 underline"
+                        className="inline-block text-xs text-emerald-400 hover:text-emerald-300 underline"
                       >
                         Visit Business Website
                       </a>
@@ -201,7 +201,7 @@ export default function ExpensesList({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-3 border-t border-[#252D29]">
                   {expense.shares.map((share) => {
                     const isMine =
                       Number(share.memberUserId) === Number(currentUserId) &&
@@ -209,9 +209,9 @@ export default function ExpensesList({
 
                     const cardClass = `flex items-center justify-between gap-2 px-3 py-3 rounded-lg border text-xs ${
                       share.isPaid
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                        : "bg-slate-900 border-slate-800 text-slate-300"
-                    } ${isMine ? "ring-1 ring-indigo-500" : ""}`;
+                        ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-300"
+                        : "bg-[#141A18] border-[#252D29] text-slate-300"
+                    } ${isMine ? "ring-1 ring-emerald-600/60" : ""}`;
 
                     return (
                       <div key={share.id} className={cardClass}>
@@ -229,7 +229,7 @@ export default function ExpensesList({
                             </span>
                           )}
 
-                          <span className="block mt-1 text-[11px]">
+                          <span className="block mt-1 text-[11px] text-slate-500">
                             {share.isPaid
                               ? "Payment confirmed"
                               : "Awaiting payment"}
@@ -237,7 +237,7 @@ export default function ExpensesList({
                         </span>
 
                         {share.isPaid ? (
-                          <span className="font-semibold text-emerald-400">
+                          <span className="font-semibold text-emerald-400 whitespace-nowrap">
                             Paid ✓
                           </span>
                         ) : isMine ? (
@@ -246,7 +246,7 @@ export default function ExpensesList({
                             onClick={() =>
                               onPayShare(expense.id, share.id)
                             }
-                            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-white font-semibold cursor-pointer"
+                            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-white font-semibold transition cursor-pointer whitespace-nowrap"
                           >
                             Pay Now
                           </button>

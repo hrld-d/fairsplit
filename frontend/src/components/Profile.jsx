@@ -234,67 +234,80 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
   const displayedPicture =
     picturePreview || getPictureUrl(profile?.profilePicture);
 
+  const inputClass =
+    "w-full rounded-lg border border-[#303A34] bg-[#0B0F0E] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-emerald-500";
+
+  const labelClass =
+    "mb-1.5 block text-sm font-medium text-slate-300";
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#252D29] bg-[#0F1512] p-5 sm:p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-white">My Profile</h2>
+            <p className="text-[11px] font-bold tracking-[1.5px] text-emerald-500 mb-2">
+              ACCOUNT SETTINGS
+            </p>
+
+            <h2 className="text-2xl font-bold tracking-tight text-white">
+              My Profile
+            </h2>
+
             <p className="mt-1 text-sm text-slate-400">
-              Manage your account information
+              Manage your account information.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg border border-[#252D29] px-3 py-2 text-slate-400 hover:bg-[#252D29] hover:text-white transition-colors"
           >
             ✕
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          <div className="mb-4 rounded-lg border border-red-900/60 bg-[#301B1B] p-3 text-sm text-red-300">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+          <div className="mb-4 rounded-lg border border-emerald-900/60 bg-[#142C25] p-3 text-sm text-emerald-300">
             {success}
           </div>
         )}
 
         {loading ? (
-          <div className="py-10 text-center text-slate-300">
+          <div className="py-10 text-center text-slate-400">
             Loading profile...
           </div>
         ) : profile ? (
           <>
             <form onSubmit={handleSave} className="space-y-5">
-              <div className="flex flex-col items-center gap-3 border-b border-slate-800 pb-6">
+              <div className="flex flex-col items-center gap-3 border-b border-[#252D29] pb-6">
                 {displayedPicture ? (
                   <img
                     src={displayedPicture}
                     alt="Profile"
-                    className="h-24 w-24 rounded-full border-2 border-slate-600 object-cover"
+                    className="h-24 w-24 rounded-full border-2 border-[#36413B] object-cover"
                   />
                 ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-indigo-500/20 text-3xl font-bold text-indigo-300">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border border-emerald-900/50 bg-[#142C25] text-3xl font-bold text-emerald-400">
                     {(profile.username || profile.name || "U")
                       .charAt(0)
                       .toUpperCase()}
                   </div>
                 )}
 
-                <label className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+                <label className="cursor-pointer rounded-lg border border-[#36413B] bg-[#141A18] px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-[#202923] transition-colors">
                   Choose Profile Picture
                   <input
                     type="file"
@@ -309,87 +322,93 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                 </p>
 
                 {selectedPicture && (
-                  <p className="text-xs text-indigo-300">
+                  <p className="text-xs text-emerald-400">
                     Selected: {selectedPicture.name}
                   </p>
                 )}
 
-                <p className="text-sm text-slate-400">
+                <span className="rounded-md bg-[#202923] px-3 py-1 text-xs font-medium text-slate-300">
                   {user?.role === "admin"
                     ? "Administrator Account"
                     : user?.role === "business_owner"
                       ? "Business Owner Account"
                       : "User Account"}
-                </p>
+                </span>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm text-slate-300">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={profile.name || ""}
-                    onChange={(e) => handleChange("name", e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                  />
-                </div>
+              <div>
+                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-400">
+                  Personal Information
+                </h3>
 
-                <div>
-                  <label className="mb-1 block text-sm text-slate-300">
-                    Username
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={30}
-                    value={profile.username || ""}
-                    onChange={(e) =>
-                      handleChange("username", e.target.value.toLowerCase())
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                  />
-                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profile.name || ""}
+                      onChange={(e) => handleChange("name", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm text-slate-300">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={profile.email || ""}
-                    onChange={(e) => handleChange("email", e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                  />
-                </div>
+                  <div>
+                    <label className={labelClass}>
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={30}
+                      value={profile.username || ""}
+                      onChange={(e) =>
+                        handleChange("username", e.target.value.toLowerCase())
+                      }
+                      className={inputClass}
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm text-slate-300">
-                    Contact Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={profile.contactNumber || ""}
-                    onChange={(e) =>
-                      handleChange("contactNumber", e.target.value)
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                  />
+                  <div>
+                    <label className={labelClass}>
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={profile.email || ""}
+                      onChange={(e) => handleChange("email", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>
+                      Contact Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={profile.contactNumber || ""}
+                      onChange={(e) =>
+                        handleChange("contactNumber", e.target.value)
+                      }
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
               </div>
 
               {user?.role === "business_owner" && (
-                <div className="space-y-4 border-t border-slate-800 pt-5">
+                <div className="space-y-4 border-t border-[#252D29] pt-5">
                   <h3 className="text-lg font-semibold text-white">
                     Business Information
                   </h3>
 
                   <div>
-                    <label className="mb-1 block text-sm text-slate-300">
+                    <label className={labelClass}>
                       Business Name
                     </label>
                     <input
@@ -399,12 +418,12 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                       onChange={(e) =>
                         handleBusinessChange("businessName", e.target.value)
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm text-slate-300">
+                    <label className={labelClass}>
                       Business Type
                     </label>
                     <input
@@ -414,12 +433,12 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                       onChange={(e) =>
                         handleBusinessChange("businessType", e.target.value)
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm text-slate-300">
+                    <label className={labelClass}>
                       Business Address
                     </label>
                     <input
@@ -429,12 +448,12 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                       onChange={(e) =>
                         handleBusinessChange("businessAddress", e.target.value)
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm text-slate-300">
+                    <label className={labelClass}>
                       Business Contact Number
                     </label>
                     <input
@@ -444,12 +463,12 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                       onChange={(e) =>
                         handleBusinessChange("contactNumber", e.target.value)
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm text-slate-300">
+                    <label className={labelClass}>
                       Description
                     </label>
                     <textarea
@@ -458,14 +477,14 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                       onChange={(e) =>
                         handleBusinessChange("description", e.target.value)
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      className={`${inputClass} resize-y`}
                     />
                   </div>
 
                   {profile.business?.status && (
                     <p className="text-xs text-slate-400">
                       Application status:{" "}
-                      <span className="capitalize text-indigo-300">
+                      <span className="capitalize font-semibold text-emerald-400">
                         {profile.business.status}
                       </span>
                     </p>
@@ -476,7 +495,7 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-lg bg-emerald-500 px-4 py-3 text-sm font-bold text-[#07130F] hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               >
                 {saving ? "Saving..." : "Save Profile"}
               </button>
@@ -484,19 +503,24 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
 
             <form
               onSubmit={handleChangePassword}
-              className="mt-8 space-y-4 border-t border-slate-800 pt-6"
+              className="mt-8 space-y-4 border-t border-[#252D29] pt-6"
             >
               <div>
+                <p className="text-[11px] font-bold tracking-[1.3px] text-emerald-500 mb-2">
+                  SECURITY
+                </p>
+
                 <h3 className="text-lg font-semibold text-white">
                   Change Password
                 </h3>
+
                 <p className="mt-1 text-sm text-slate-400">
                   Enter your current password to set a new one.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm text-slate-300">
+                <label className={labelClass}>
                   Current Password
                 </label>
                 <input
@@ -504,13 +528,13 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                  className={inputClass}
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm text-slate-300">
+                  <label className={labelClass}>
                     New Password
                   </label>
                   <input
@@ -519,12 +543,12 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm text-slate-300">
+                  <label className={labelClass}>
                     Confirm New Password
                   </label>
                   <input
@@ -533,7 +557,7 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
                     minLength={6}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -541,7 +565,7 @@ export default function Profile({ token, user, onClose, onUserUpdated }) {
               <button
                 type="submit"
                 disabled={changingPassword}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-lg border border-[#36413B] bg-[#202923] px-4 py-3 text-sm font-bold text-white hover:bg-[#29352E] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               >
                 {changingPassword ? "Updating..." : "Change Password"}
               </button>

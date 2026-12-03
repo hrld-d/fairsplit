@@ -12,33 +12,33 @@ const money = (amount) =>
 const statusInfo = {
   awaiting_approval: {
     label: "Awaiting Approval",
-    color: "#b45309",
-    bg: "#fef3c7",
+    color: "#FBBF24",
+    bg: "#292315",
   },
   processing: {
     label: "Processing",
-    color: "#1d4ed8",
-    bg: "#dbeafe",
+    color: "#60A5FA",
+    bg: "#172638",
   },
   confirmed: {
     label: "READY",
-    color: "#047857",
-    bg: "#d1fae5",
+    color: "#34D399",
+    bg: "#142C25",
   },
   completed: {
     label: "Completed",
-    color: "#166534",
-    bg: "#dcfce7",
+    color: "#34D399",
+    bg: "#142C25",
   },
   rejected: {
     label: "Rejected",
-    color: "#b91c1c",
-    bg: "#fee2e2",
+    color: "#F87171",
+    bg: "#301B1B",
   },
   cancelled: {
     label: "Cancelled",
-    color: "#64748b",
-    bg: "#f1f5f9",
+    color: "#94A3B8",
+    bg: "#222A27",
   },
 };
 
@@ -181,7 +181,7 @@ export default function BusinessOrders({ token }) {
             </p>
 
             <p style={styles.muted}>
-              Customer: <strong>{order.created_by_username}</strong>
+              Customer: <strong style={styles.customerName}>{order.created_by_username}</strong>
             </p>
           </div>
 
@@ -234,19 +234,19 @@ export default function BusinessOrders({ token }) {
           <div style={styles.summary}>
             <div>
               <span style={styles.summaryLabel}>Total</span>
-              <strong>{money(total)}</strong>
+              <strong style={styles.totalValue}>{money(total)}</strong>
             </div>
 
             <div>
               <span style={styles.summaryLabel}>Collected</span>
-              <strong style={{ color: "#059669" }}>
+              <strong style={{ color: "#34D399" }}>
                 {money(paid)}
               </strong>
             </div>
 
             <div>
               <span style={styles.summaryLabel}>Remaining</span>
-              <strong style={{ color: "#dc2626" }}>
+              <strong style={{ color: "#F87171" }}>
                 {money(remaining)}
               </strong>
             </div>
@@ -287,7 +287,7 @@ export default function BusinessOrders({ token }) {
                   <span
                     style={{
                       ...styles.paidLabel,
-                      color: member.isPaid ? "#059669" : "#dc2626",
+                      color: member.isPaid ? "#34D399" : "#F87171",
                     }}
                   >
                     {member.isPaid ? "PAID" : "UNPAID"}
@@ -406,17 +406,17 @@ export default function BusinessOrders({ token }) {
       <div style={styles.stats}>
         <div style={styles.statCard}>
           <span>Active Orders</span>
-          <strong>{activeOrders.length}</strong>
+          <strong style={styles.statValue}>{activeOrders.length}</strong>
         </div>
 
         <div style={styles.statCard}>
           <span>Ready / Completed</span>
-          <strong>{completedCount}</strong>
+          <strong style={styles.statValue}>{completedCount}</strong>
         </div>
 
         <div style={styles.statCard}>
           <span>Total Collected</span>
-          <strong>
+          <strong style={styles.collectedValue}>
             {money(
               orders.reduce(
                 (sum, order) =>
@@ -476,7 +476,7 @@ const styles = {
     margin: "0 auto",
     padding: "32px 24px",
     fontFamily: "Inter, Arial, sans-serif",
-    color: "#172033",
+    color: "#F8FAFC",
     boxSizing: "border-box",
   },
 
@@ -493,7 +493,7 @@ const styles = {
     fontSize: "11px",
     fontWeight: "800",
     letterSpacing: "1.5px",
-    color: "#94a3b8",
+    color: "#64748B",
     margin: "0 0 8px",
   },
 
@@ -502,22 +502,22 @@ const styles = {
     fontWeight: "800",
     letterSpacing: "-1px",
     margin: 0,
-    color: "#ffffff",
+    color: "#F8FAFC",
   },
 
   subtitle: {
-    color: "#cbd5e1",
+    color: "#94A3B8",
     fontSize: "14px",
     marginTop: "8px",
   },
 
   refreshButton: {
-    background: "#2563eb",
-    color: "#fff",
+    background: "#10B981",
+    color: "#07130F",
     border: 0,
-    borderRadius: "9px",
+    borderRadius: "8px",
     padding: "11px 18px",
-    fontWeight: "700",
+    fontWeight: "800",
     cursor: "pointer",
   },
 
@@ -529,16 +529,28 @@ const styles = {
   },
 
   statCard: {
-    background: "#fff",
-    border: "1px solid #e5eaf1",
-    borderRadius: "13px",
+    background: "#141A18",
+    border: "1px solid #252D29",
+    borderRadius: "10px",
     padding: "19px",
     display: "flex",
     flexDirection: "column",
     gap: "10px",
-    color: "#64748b",
+    color: "#94A3B8",
     fontSize: "13px",
     fontWeight: "600",
+  },
+
+  statValue: {
+    color: "#F8FAFC",
+    fontSize: "25px",
+    fontWeight: "800",
+  },
+
+  collectedValue: {
+    color: "#34D399",
+    fontSize: "23px",
+    fontWeight: "800",
   },
 
   section: {
@@ -549,7 +561,7 @@ const styles = {
     fontSize: "19px",
     fontWeight: "800",
     marginBottom: "16px",
-    color: "#ffffff",
+    color: "#F8FAFC",
   },
 
   grid: {
@@ -560,11 +572,10 @@ const styles = {
   },
 
   card: {
-    background: "#fff",
-    border: "1px solid #e5eaf1",
-    borderRadius: "15px",
+    background: "#141A18",
+    border: "1px solid #252D29",
+    borderRadius: "10px",
     padding: "22px",
-    boxShadow: "0 5px 18px rgba(15, 23, 42, 0.04)",
     minWidth: 0,
   },
 
@@ -580,7 +591,7 @@ const styles = {
     fontSize: "10px",
     fontWeight: "800",
     letterSpacing: "1.2px",
-    color: "#64748b",
+    color: "#64748B",
     marginBottom: "7px",
   },
 
@@ -589,16 +600,21 @@ const styles = {
     fontWeight: "800",
     letterSpacing: "-0.4px",
     margin: "0 0 8px",
+    color: "#F8FAFC",
   },
 
   muted: {
-    color: "#64748b",
+    color: "#94A3B8",
     fontSize: "13px",
     margin: "5px 0",
   },
 
+  customerName: {
+    color: "#E2E8F0",
+  },
+
   status: {
-    borderRadius: "20px",
+    borderRadius: "6px",
     padding: "7px 11px",
     fontSize: "11px",
     fontWeight: "800",
@@ -606,24 +622,27 @@ const styles = {
   },
 
   booking: {
-    background: "#f8fafc",
-    borderRadius: "10px",
+    background: "#0F1512",
+    border: "1px solid #252D29",
+    borderRadius: "8px",
     padding: "13px",
     marginTop: "17px",
-    color: "#475569",
+    color: "#CBD5E1",
     fontSize: "13px",
   },
 
   payment: {
-    borderTop: "1px solid #edf0f4",
+    borderTop: "1px solid #252D29",
     marginTop: "20px",
     paddingTop: "16px",
+    color: "#E2E8F0",
   },
 
   sectionTitle: {
     fontSize: "13px",
     fontWeight: "800",
     margin: "8px 0 14px",
+    color: "#E2E8F0",
   },
 
   summary: {
@@ -635,14 +654,18 @@ const styles = {
 
   summaryLabel: {
     display: "block",
-    color: "#64748b",
+    color: "#64748B",
     fontSize: "11px",
     marginBottom: "7px",
   },
 
+  totalValue: {
+    color: "#F8FAFC",
+  },
+
   progressTrack: {
-    height: "8px",
-    background: "#e9eef5",
+    height: "7px",
+    background: "#252D29",
     borderRadius: "20px",
     overflow: "hidden",
     marginTop: "17px",
@@ -650,13 +673,13 @@ const styles = {
 
   progressBar: {
     height: "100%",
-    background: "#10b981",
+    background: "#10B981",
     borderRadius: "20px",
   },
 
   progressLabel: {
     textAlign: "right",
-    color: "#64748b",
+    color: "#64748B",
     fontSize: "11px",
     margin: "7px 0 17px",
   },
@@ -666,19 +689,21 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     gap: "12px",
-    borderTop: "1px solid #edf0f4",
+    borderTop: "1px solid #252D29",
     padding: "13px 0",
     fontSize: "13px",
+    color: "#E2E8F0",
   },
 
   memberName: {
     display: "block",
     fontWeight: "700",
+    color: "#F8FAFC",
   },
 
   paymentMethod: {
     display: "block",
-    color: "#64748b",
+    color: "#64748B",
     fontSize: "11px",
     marginTop: "5px",
   },
@@ -694,28 +719,28 @@ const styles = {
     display: "flex",
     flexWrap: "wrap",
     gap: "10px",
-    borderTop: "1px solid #edf0f4",
+    borderTop: "1px solid #252D29",
     paddingTop: "17px",
     marginTop: "8px",
   },
 
   primaryButton: {
     flex: 1,
-    background: "#2563eb",
-    color: "#fff",
+    background: "#10B981",
+    color: "#07130F",
     border: 0,
-    borderRadius: "9px",
+    borderRadius: "7px",
     padding: "12px",
-    fontWeight: "700",
+    fontWeight: "800",
     cursor: "pointer",
   },
 
   readyButton: {
     width: "100%",
-    background: "#059669",
-    color: "#fff",
+    background: "#10B981",
+    color: "#07130F",
     border: 0,
-    borderRadius: "9px",
+    borderRadius: "7px",
     padding: "13px",
     fontWeight: "800",
     cursor: "pointer",
@@ -723,51 +748,52 @@ const styles = {
 
   completeButton: {
     width: "100%",
-    background: "#172033",
-    color: "#fff",
-    border: 0,
-    borderRadius: "9px",
+    background: "#252D29",
+    color: "#F8FAFC",
+    border: "1px solid #36413B",
+    borderRadius: "7px",
     padding: "13px",
     fontWeight: "800",
     cursor: "pointer",
   },
 
   dangerButton: {
-    background: "#fff",
-    color: "#dc2626",
-    border: "1px solid #fecaca",
-    borderRadius: "9px",
+    background: "#301B1B",
+    color: "#F87171",
+    border: "1px solid #633030",
+    borderRadius: "7px",
     padding: "12px 18px",
     fontWeight: "700",
     cursor: "pointer",
   },
 
   finished: {
-    color: "#047857",
+    color: "#34D399",
     fontSize: "13px",
     fontWeight: "700",
   },
 
   rejected: {
-    color: "#b91c1c",
+    color: "#F87171",
     fontSize: "13px",
     fontWeight: "700",
   },
 
   empty: {
-    background: "#fff",
-    border: "1px solid #e5eaf1",
-    borderRadius: "13px",
+    background: "#141A18",
+    border: "1px solid #252D29",
+    borderRadius: "10px",
     padding: "32px",
     textAlign: "center",
-    color: "#64748b",
+    color: "#94A3B8",
   },
 
   error: {
-    background: "#fee2e2",
-    color: "#991b1b",
+    background: "#301B1B",
+    border: "1px solid #633030",
+    color: "#FCA5A5",
     padding: "14px",
-    borderRadius: "10px",
+    borderRadius: "8px",
     marginBottom: "18px",
     display: "flex",
     justifyContent: "space-between",
@@ -778,7 +804,7 @@ const styles = {
   retryButton: {
     border: 0,
     background: "transparent",
-    color: "#991b1b",
+    color: "#F87171",
     fontWeight: "800",
     cursor: "pointer",
   },

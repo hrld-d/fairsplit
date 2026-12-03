@@ -70,24 +70,24 @@ export default function FriendsSection({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5">
+    <section className="rounded-xl border border-[#252D29] bg-[#141A18] p-6 space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-white">Friends List</h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500 mt-1">
             {friends.length} {friends.length === 1 ? "friend" : "friends"}
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-300">
+        <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">
+        <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">
           {success}
         </div>
       )}
@@ -101,12 +101,12 @@ export default function FriendsSection({
           placeholder="Enter friend's username (e.g., alex_123)"
           value={friendUsername}
           onChange={(e) => setFriendUsername(e.target.value)}
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+          className="flex-1 rounded-lg border border-[#252D29] bg-[#0B0F0E] px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none"
         />
 
         <button
           type="submit"
-          className="cursor-pointer rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+          className="cursor-pointer rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-500"
         >
           + Add Friend
         </button>
@@ -117,9 +117,9 @@ export default function FriendsSection({
           {friends.map((f) => (
             <div
               key={f.id}
-              className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950 p-3 transition hover:border-indigo-500/50"
+              className="flex items-center gap-3 rounded-lg border border-[#252D29] bg-[#0B0F0E] p-3 transition hover:border-[#34443C]"
             >
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-500/20 text-lg font-bold text-indigo-300">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-500/10 text-lg font-bold text-emerald-400">
                 {(f.name || f.username || "U").charAt(0).toUpperCase()}
 
                 {f.profilePicture && (
@@ -138,14 +138,14 @@ export default function FriendsSection({
                 <p className="truncate text-sm font-semibold text-white">
                   {f.name || f.username}
                 </p>
-                <p className="truncate text-xs text-slate-400">
+                <p className="truncate text-xs text-slate-500">
                   @{f.username}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => onPickFriend(f)}
-                  className="mt-1 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                  className="mt-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition"
                 >
                   + Add to Split
                 </button>
@@ -155,7 +155,7 @@ export default function FriendsSection({
                 type="button"
                 onClick={() => handleDeleteFriend(f.id)}
                 disabled={removingId === f.id}
-                className="shrink-0 rounded-lg px-2 py-2 text-lg text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
+                className="shrink-0 rounded-lg px-2.5 py-2 text-lg text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50 transition"
                 title="Remove friend"
               >
                 {removingId === f.id ? "..." : "×"}
@@ -164,8 +164,8 @@ export default function FriendsSection({
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-slate-700 px-4 py-10 text-center">
-          <div className="mb-2 text-3xl">👥</div>
+        <div className="rounded-lg border border-dashed border-[#34443C] px-4 py-10 text-center">
+          <div className="mb-3 text-3xl">👥</div>
           <p className="text-sm font-medium text-slate-300">
             No friends yet
           </p>
