@@ -740,7 +740,9 @@ export default function App() {
           </nav>
 
           {view === "business-orders" && <BusinessOrders token={token} />}
-          {view === "marketplace" && <Marketplace token={token} onAddToAmbagan={handleAddListingToAmbagan} />}
+          {view === "marketplace" && (
+            <Marketplace token={token} user={user} onAddToAmbagan={handleAddListingToAmbagan} />
+          )}
 
           {profileOpen && (
             <Profile token={token} user={user} onClose={() => setProfileOpen(false)} onUserUpdated={handleUserUpdated} />
@@ -879,7 +881,7 @@ export default function App() {
         )}
 
         {view === "marketplace" && (
-          <Marketplace token={token} onAddToAmbagan={handleAddListingToAmbagan} />
+          <Marketplace token={token} user={user} onAddToAmbagan={handleAddListingToAmbagan} />
         )}
 
         {profileOpen && (
