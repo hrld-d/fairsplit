@@ -1,4 +1,3 @@
-
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
@@ -6,6 +5,7 @@ const pool = require("../config/db");
 const USERNAME_REGEX = /^[a-z0-9_]{3,30}$/;
 
 function signToken(user) {
+  const secret = process.env.JWT_SECRET || "fairsplit_super_secret_key_2026";
   return jwt.sign(
     {
       id: user.id,
@@ -14,7 +14,7 @@ function signToken(user) {
       email: user.email,
       role: user.role || "user",
     },
-    process.env.JWT_SECRET,
+    secret,
     { expiresIn: "7d" }
   );
 }
@@ -129,7 +129,7 @@ exports.register = async (req, res) => {
 
     const token = signToken(user);
 
-    res.status(201).json({
+    return res.status(201).json({
       token,
       user,
       applicationStatus:
@@ -149,8 +149,9 @@ exports.register = async (req, res) => {
     }
 
     console.error("register error:", err);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Database error during registration.",
+      code: err.code || "REGISTER_ERROR",
     });
   } finally {
     connection.release();
@@ -171,7 +172,8 @@ exports.login = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT id, name, username, email, password_hash, role
        FROM users
-       WHERE email = ?`,
+       WHERE LOWER(email) = ?
+       LIMIT 1`,
       [email]
     );
 
@@ -182,7 +184,11 @@ exports.login = async (req, res) => {
     }
 
     const userRow = rows[0];
-    const match = await bcrypt.compare(password, userRow.password_hash);
+    const storedPassword = String(userRow.password_hash || "");
+
+    const match = storedPassword.startsWith("$2")
+      ? await bcrypt.compare(password, storedPassword)
+      : password === storedPassword;
 
     if (!match) {
       return res.status(401).json({
@@ -195,16 +201,17 @@ exports.login = async (req, res) => {
       name: userRow.name,
       username: userRow.username,
       email: userRow.email,
-      role: userRow.role,
+      role: userRow.role || "user",
     };
 
     const token = signToken(user);
 
-    res.json({ token, user });
+    return res.json({ token, user });
   } catch (err) {
-    console.error("login error:", err);
-    res.status(500).json({
+    console.error("login error:", err.code || err.message, err);
+    return res.status(500).json({
       message: "Database error during login.",
+      code: err.code || "LOGIN_ERROR",
     });
   }
 };
@@ -225,10 +232,10 @@ exports.getFriends = async (req, res) => {
       [req.user.id]
     );
 
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
     console.error("getFriends error:", err);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Database error loading friends.",
     });
   }
@@ -305,13 +312,13 @@ exports.addFriend = async (req, res) => {
       ]
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Friend request sent.",
       requestId: result.insertId,
     });
   } catch (err) {
     console.error("addFriend error:", err);
-    res.status(500).json({ message: "Database error sending friend request." });
+    return res.status(500).json({ message: "Database error sending friend request." });
   }
 };
 
@@ -326,10 +333,10 @@ exports.getIncomingRequests = async (req, res) => {
       [req.user.id]
     );
 
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
     console.error("getIncomingRequests error:", err);
-    res.status(500).json({ message: "Database error loading friend requests." });
+    return res.status(500).json({ message: "Database error loading friend requests." });
   }
 };
 
@@ -377,11 +384,11 @@ exports.acceptFriendRequest = async (req, res) => {
     );
 
     await connection.commit();
-    res.json({ message: "Friend request accepted." });
+    return res.json({ message: "Friend request accepted." });
   } catch (err) {
     await connection.rollback();
     console.error("acceptFriendRequest error:", err);
-    res.status(500).json({ message: "Database error accepting friend request." });
+    return res.status(500).json({ message: "Database error accepting friend request." });
   } finally {
     connection.release();
   }
@@ -418,10 +425,10 @@ exports.rejectFriendRequest = async (req, res) => {
       ]
     );
 
-    res.json({ message: "Friend request rejected." });
+    return res.json({ message: "Friend request rejected." });
   } catch (err) {
     console.error("rejectFriendRequest error:", err);
-    res.status(500).json({ message: "Database error rejecting friend request." });
+    return res.status(500).json({ message: "Database error rejecting friend request." });
   }
 };
 
@@ -435,10 +442,10 @@ exports.getNotifications = async (req, res) => {
       [req.user.id]
     );
 
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
     console.error("getNotifications error:", err);
-    res.status(500).json({ message: "Database error loading notifications." });
+    return res.status(500).json({ message: "Database error loading notifications." });
   }
 };
 
@@ -453,10 +460,10 @@ exports.markNotificationRead = async (req, res) => {
       return res.status(404).json({ message: "Notification not found." });
     }
 
-    res.json({ message: "Notification marked as read." });
+    return res.json({ message: "Notification marked as read." });
   } catch (err) {
     console.error("markNotificationRead error:", err);
-    res.status(500).json({ message: "Database error updating notification." });
+    return res.status(500).json({ message: "Database error updating notification." });
   }
 };
 
@@ -482,10 +489,10 @@ exports.deleteFriend = async (req, res) => {
       [req.user.id, friendUserId, friendUserId, req.user.id]
     );
 
-    res.json({ message: "Friend removed." });
+    return res.json({ message: "Friend removed." });
   } catch (err) {
     console.error("deleteFriend error:", err);
-    res.status(500).json({ message: "Database error removing friend." });
+    return res.status(500).json({ message: "Database error removing friend." });
   }
 };
 
@@ -525,10 +532,10 @@ exports.getProfile = async (req, res) => {
       });
     }
 
-    res.json(user);
+    return res.json(user);
   } catch (err) {
     console.error("getProfile error:", err);
-    res.status(500).json({ message: "Database error loading profile." });
+    return res.status(500).json({ message: "Database error loading profile." });
   }
 };
 
@@ -635,14 +642,14 @@ exports.updateProfile = async (req, res) => {
       [req.user.id]
     );
 
-    res.json({
+    return res.json({
       message: "Profile updated successfully.",
       user: updatedRows[0],
     });
   } catch (err) {
     await connection.rollback();
     console.error("updateProfile error:", err);
-    res.status(500).json({ message: "Database error updating profile." });
+    return res.status(500).json({ message: "Database error updating profile." });
   } finally {
     connection.release();
   }
@@ -690,9 +697,9 @@ exports.changePassword = async (req, res) => {
       [passwordHash, req.user.id]
     );
 
-    res.json({ message: "Password changed successfully." });
+    return res.json({ message: "Password changed successfully." });
   } catch (err) {
     console.error("changePassword error:", err);
-    res.status(500).json({ message: "Database error changing password." });
+    return res.status(500).json({ message: "Database error changing password." });
   }
 };
