@@ -1,7 +1,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const API = "http://localhost:5000/api/business/orders";
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  "https://fairsplit-production-279ea377.up.railway.app";
+const API = `${API_BASE}/api/business/orders`;
 
 const money = (amount) =>
   `₱${Number(amount || 0).toLocaleString("en-PH", {

@@ -1,7 +1,10 @@
 
 import { useEffect, useState } from "react";
 
-const API = "http://localhost:5000/api/admin/business-applications";
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  "https://fairsplit-production-279ea377.up.railway.app";
+const API = `${API_BASE}/api/admin/business-applications`;
 
 export default function AdminApplications({ token }) {
   const [applications, setApplications] = useState([]);
