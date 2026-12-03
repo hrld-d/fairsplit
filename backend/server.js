@@ -144,6 +144,7 @@ app.delete(
 app.get("/api/listings", authMiddleware, listingController.getApprovedListings);
 app.get("/api/listings/my", authMiddleware, listingController.getMyListings);
 app.post("/api/listings", authMiddleware, listingController.createListing);
+app.delete("/api/listings/:id", authMiddleware, listingController.deleteListing);
 
 app.get(
   "/api/business-applications/my",
