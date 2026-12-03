@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -17,9 +16,28 @@ const uploadProfile = require("./middleware/uploadProfile");
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = [
+  "https://fairsplit-zeta-one.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
+app.use(express.json());
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
@@ -170,16 +188,6 @@ app.post(
   paymentController.completeTestCheckout
 );
 
-const PORT = process.env.PORT || 5000;
-
-const server = app.listen(PORT, "127.0.0.1", () => {
-  console.log(`Server running on http://127.0.0.1:${PORT}`);
-});
-
-server.on("error", (error) => {
-  console.error("Server error:", error);
-});
-
 app.post(
   "/api/profile/picture",
   authMiddleware,
@@ -213,3 +221,13 @@ app.post(
     }
   }
 );
+
+const PORT = process.env.PORT || 5000;
+
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+server.on("error", (error) => {
+  console.error("Server error:", error);
+});

@@ -38,24 +38,27 @@ export default function AuthScreen({ onAuthSuccess }) {
   const [description, setDescription] = useState("");
 
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   function selectPortal(value) {
     setPortal(value);
     setAuthMode("login");
     setError("");
+    setSuccess("");
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
 
     try {
       const cleanUsername = username.trim().toLowerCase();
 
       if (authMode === "register") {
-        const data = await registerUser({
+        await registerUser({
           username: cleanUsername,
           email,
           password,
@@ -68,7 +71,12 @@ export default function AuthScreen({ onAuthSuccess }) {
         });
 
         setPassword("");
-        onAuthSuccess({ ...data, loginPortal: portal });
+        setAuthMode("login");
+        setSuccess(
+          portal === "business_owner"
+            ? "Application submitted successfully! Please log in once your account has been approved."
+            : "Account created successfully! Please log in using your registered email and password."
+        );
         return;
       }
 
@@ -180,6 +188,7 @@ export default function AuthScreen({ onAuthSuccess }) {
             onClick={() => {
               setPortal("");
               setError("");
+              setSuccess("");
             }}
             className="text-xs font-medium text-emerald-400 hover:text-emerald-300 mb-6 cursor-pointer transition-colors"
           >
@@ -207,11 +216,13 @@ export default function AuthScreen({ onAuthSuccess }) {
           </h2>
 
           <p className="text-sm text-slate-400 mt-2">
-            {portal === "admin"
-              ? "Sign in to access the administrator panel."
-              : portal === "business_owner"
-                ? "Sign in to manage your business account."
-                : "Sign in to manage shared bills, friends, and payments."}
+            {authMode === "register"
+              ? "Fill in your details to create your FairSplit account."
+              : portal === "admin"
+                ? "Sign in to access the administrator panel."
+                : portal === "business_owner"
+                  ? "Sign in to manage your business account."
+                  : "Sign in to manage shared bills, friends, and payments."}
           </p>
         </div>
 
@@ -222,6 +233,7 @@ export default function AuthScreen({ onAuthSuccess }) {
               onClick={() => {
                 setAuthMode("login");
                 setError("");
+                setSuccess("");
               }}
               className={`py-2.5 text-xs font-bold rounded-md cursor-pointer transition-colors ${
                 authMode === "login"
@@ -237,6 +249,7 @@ export default function AuthScreen({ onAuthSuccess }) {
               onClick={() => {
                 setAuthMode("register");
                 setError("");
+                setSuccess("");
               }}
               className={`py-2.5 text-xs font-bold rounded-md cursor-pointer transition-colors ${
                 authMode === "register"
@@ -252,6 +265,12 @@ export default function AuthScreen({ onAuthSuccess }) {
         {error && (
           <div className="rounded-lg bg-[#301B1B] border border-red-900/60 px-4 py-3 text-sm text-red-300">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="rounded-lg bg-[#142C25] border border-emerald-900/60 px-4 py-3 text-sm text-emerald-300">
+            {success}
           </div>
         )}
 
@@ -296,10 +315,7 @@ export default function AuthScreen({ onAuthSuccess }) {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Business Name
-                    </label>
-
+                    <label className={labelClass}>Business Name</label>
                     <input
                       type="text"
                       placeholder="Your business name"
@@ -311,10 +327,7 @@ export default function AuthScreen({ onAuthSuccess }) {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Business Type
-                    </label>
-
+                    <label className={labelClass}>Business Type</label>
                     <select
                       value={businessType}
                       onChange={(e) => setBusinessType(e.target.value)}
@@ -329,10 +342,7 @@ export default function AuthScreen({ onAuthSuccess }) {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Business Address
-                    </label>
-
+                    <label className={labelClass}>Business Address</label>
                     <input
                       type="text"
                       placeholder="Complete business address"
@@ -344,10 +354,7 @@ export default function AuthScreen({ onAuthSuccess }) {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Contact Number
-                    </label>
-
+                    <label className={labelClass}>Contact Number</label>
                     <input
                       type="tel"
                       placeholder="e.g., 09123456789"
@@ -359,10 +366,7 @@ export default function AuthScreen({ onAuthSuccess }) {
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Business Description
-                    </label>
-
+                    <label className={labelClass}>Business Description</label>
                     <textarea
                       placeholder="Tell us about your business"
                       value={description}
@@ -384,10 +388,7 @@ export default function AuthScreen({ onAuthSuccess }) {
           )}
 
           <div>
-            <label className={labelClass}>
-              Email
-            </label>
-
+            <label className={labelClass}>Email</label>
             <input
               type="email"
               placeholder="you@example.com"
@@ -399,10 +400,7 @@ export default function AuthScreen({ onAuthSuccess }) {
           </div>
 
           <div>
-            <label className={labelClass}>
-              Password
-            </label>
-
+            <label className={labelClass}>Password</label>
             <input
               type="password"
               placeholder="At least 6 characters"
