@@ -1,20 +1,11 @@
-
 const pool = require("../config/db");
 const { randomUUID } = require("crypto");
-
-function isProduction() {
-  return process.env.NODE_ENV === "production";
-}
 
 function errorResponse(res, status, message) {
   return res.status(status).json({ message });
 }
 
 exports.createTestCheckout = async (req, res) => {
-  if (isProduction()) {
-    return errorResponse(res, 403, "Test checkout is disabled in production.");
-  }
-
   const { expenseId, shareId } = req.body;
   const userId = req.user.id;
 
@@ -101,10 +92,6 @@ exports.createTestCheckout = async (req, res) => {
 };
 
 exports.completeTestCheckout = async (req, res) => {
-  if (isProduction()) {
-    return errorResponse(res, 403, "Test checkout is disabled in production.");
-  }
-
   const userId = req.user.id;
   const { paymentId } = req.params;
   let conn;
@@ -202,41 +189,39 @@ exports.completeTestCheckout = async (req, res) => {
       [payment.expense_id]
     );
 
-    
-if (Number(remaining[0].unpaid) === 0) {
-  await conn.query(
-    "UPDATE expenses SET status = 'Settled' WHERE id = ?",
-    [payment.expense_id]
-  );
-
-  if (expense.listing_id) {
-    const [orders] = await conn.query(
-      `UPDATE marketplace_orders
-       SET status = 'awaiting_approval'
-       WHERE expense_id = ? AND status = 'awaiting_payment'`,
-      [payment.expense_id]
-    );
-
-    const [listings] = await conn.query(
-      "SELECT created_by, title FROM listings WHERE id = ?",
-      [expense.listing_id]
-    );
-
-    if (listings.length) {
+    if (Number(remaining[0].unpaid) === 0) {
       await conn.query(
-        `INSERT INTO notifications
-         (user_id, request_id, type, message)
-         VALUES (?, NULL, ?, ?)`,
-        [
-          listings[0].created_by,
-          "marketplace_order_funded",
-          `The ambagan "${expense.title}" for your Marketplace listing "${listings[0].title}" is fully funded and waiting for your approval.`,
-        ]
+        "UPDATE expenses SET status = 'Settled' WHERE id = ?",
+        [payment.expense_id]
       );
-    }
-  }
-}
 
+      if (expense.listing_id) {
+        await conn.query(
+          `UPDATE marketplace_orders
+           SET status = 'awaiting_approval'
+           WHERE expense_id = ? AND status = 'awaiting_payment'`,
+          [payment.expense_id]
+        );
+
+        const [listings] = await conn.query(
+          "SELECT created_by, title FROM listings WHERE id = ?",
+          [expense.listing_id]
+        );
+
+        if (listings.length) {
+          await conn.query(
+            `INSERT INTO notifications
+             (user_id, request_id, type, message)
+             VALUES (?, NULL, ?, ?)`,
+            [
+              listings[0].created_by,
+              "marketplace_order_funded",
+              `The ambagan "${expense.title}" for your Marketplace listing "${listings[0].title}" is fully funded and waiting for your approval.`,
+            ]
+          );
+        }
+      }
+    }
 
     await conn.commit();
 
