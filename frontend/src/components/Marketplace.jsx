@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { createListing, getListings } from "../services/api";
 import { formatCurrency } from "../config/constants";
@@ -25,16 +24,23 @@ const INITIAL_FORM = {
 };
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api/expenses"
-).replace(/\/api\/expenses\/?$/, "");
+  import.meta.env.VITE_API_URL ||
+  "https://fairsplit-production-279ea377.up.railway.app"
+)
+  .replace(/\/api\/expenses\/?$/, "")
+  .replace(/\/+$/, "");
 
-export default function Marketplace({ token, onAddToAmbagan }) {
+export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
   const [listings, setListings] = useState([]);
   const [myListings, setMyListings] = useState([]);
   const [application, setApplication] = useState(null);
   const [user] = useState(() => {
+    if (userProp) return userProp;
     try {
-      return JSON.parse(localStorage.getItem("fairsplit_user") || "null");
+      return (
+        JSON.parse(sessionStorage.getItem("fairsplit_user") || "null") ||
+        JSON.parse(localStorage.getItem("fairsplit_user") || "null")
+      );
     } catch {
       return null;
     }
@@ -53,7 +59,11 @@ export default function Marketplace({ token, onAddToAmbagan }) {
 
   const isBusinessOwner = user?.role === "business_owner";
   const isAdmin = user?.role === "admin";
-  const isApproved = application?.status === "approved" && isBusinessOwner;
+  const isApproved =
+    isBusinessOwner &&
+    (application?.status === "approved" ||
+      user?.businessStatus === "approved" ||
+      user?.business_status === "approved");
   const isPending = application?.status === "pending";
   const isRejected = application?.status === "rejected";
 
@@ -71,19 +81,24 @@ export default function Marketplace({ token, onAddToAmbagan }) {
   }
 
   async function loadApplication() {
+    if (!isBusinessOwner || !token) return;
     try {
       const res = await fetch(`${API_URL}/api/business-applications/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to load application.");
+      if (!res.ok) {
+        setApplication(null);
+        return;
+      }
       setApplication(data);
-    } catch (err) {
-      setError(err.message || "Failed to load business application.");
+    } catch {
+      setApplication(null);
     }
   }
 
   async function loadMyListings() {
+    if (!token) return;
     try {
       const res = await fetch(`${API_URL}/api/listings/my`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -102,7 +117,7 @@ export default function Marketplace({ token, onAddToAmbagan }) {
 
   useEffect(() => {
     loadMarketplace();
-  }, [token]);
+  }, [token, isBusinessOwner]);
 
   useEffect(() => {
     if (isApproved) loadMyListings();
