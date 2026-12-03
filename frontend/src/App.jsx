@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import AuthScreen from "./components/AuthScreen";
 import BalancesSection from "./components/BalancesSection";
@@ -51,7 +50,7 @@ const INACTIVE_NAV = "border-transparent text-slate-400 hover:text-white";
 function getClearedIds(userId) {
   try {
     return JSON.parse(
-      localStorage.getItem(`fairsplit_cleared_${userId}`) || "[]"
+      sessionStorage.getItem(`fairsplit_cleared_${userId}`) || "[]"
     );
   } catch {
     return [];
@@ -60,12 +59,12 @@ function getClearedIds(userId) {
 
 export default function App() {
   const [token, setToken] = useState(
-    () => localStorage.getItem("fairsplit_token") || ""
+    () => sessionStorage.getItem("fairsplit_token") || ""
   );
 
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("fairsplit_user") || "null");
+      return JSON.parse(sessionStorage.getItem("fairsplit_user") || "null");
     } catch {
       return null;
     }
@@ -74,7 +73,7 @@ export default function App() {
   const [view, setView] = useState(() => {
     try {
       const savedUser = JSON.parse(
-        localStorage.getItem("fairsplit_user") || "null"
+        sessionStorage.getItem("fairsplit_user") || "null"
       );
       if (savedUser?.role === "business_owner") return "business-orders";
       if (savedUser?.role === "admin") return "admin";
@@ -119,8 +118,8 @@ export default function App() {
   const isAdmin = user?.role === "admin";
 
   function handleAuthSuccess({ token: nextToken, user: nextUser, loginPortal }) {
-    localStorage.setItem("fairsplit_token", nextToken);
-    localStorage.setItem("fairsplit_user", JSON.stringify(nextUser));
+    sessionStorage.setItem("fairsplit_token", nextToken);
+    sessionStorage.setItem("fairsplit_user", JSON.stringify(nextUser));
 
     setToken(nextToken);
     setUser(nextUser);
@@ -133,8 +132,8 @@ export default function App() {
   }
 
   function handleLogout() {
-    localStorage.removeItem("fairsplit_token");
-    localStorage.removeItem("fairsplit_user");
+    sessionStorage.removeItem("fairsplit_token");
+    sessionStorage.removeItem("fairsplit_user");
 
     setToken("");
     setUser(null);
@@ -155,7 +154,7 @@ export default function App() {
   }
 
   function handleUserUpdated(updatedUser) {
-    localStorage.setItem("fairsplit_user", JSON.stringify(updatedUser));
+    sessionStorage.setItem("fairsplit_user", JSON.stringify(updatedUser));
     setUser(updatedUser);
   }
 
@@ -277,7 +276,7 @@ export default function App() {
         ]),
       ];
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         `fairsplit_cleared_${user.id}`,
         JSON.stringify(ids)
       );
