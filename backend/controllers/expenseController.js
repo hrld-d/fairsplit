@@ -363,17 +363,17 @@ exports.getExpenses = async (req, res) => {
     const params = [req.user.id, req.user.id];
 
     if (String(search).trim()) {
-      conditions.push("e.title LIKE ?");
-      params.push(`%${String(search).trim()}%`);
+      conditions.push("LOWER(e.title) LIKE ?");
+      params.push(`%${String(search).trim().toLowerCase()}%`);
     }
 
-    if (category !== "All") {
-      conditions.push("e.category = ?");
+    if (category && category !== "All") {
+      conditions.push("LOWER(TRIM(e.category)) = LOWER(TRIM(?))");
       params.push(category);
     }
 
-    if (status !== "All") {
-      conditions.push("e.status = ?");
+    if (status && status !== "All") {
+      conditions.push("LOWER(TRIM(e.status)) = LOWER(TRIM(?))");
       params.push(status);
     }
 

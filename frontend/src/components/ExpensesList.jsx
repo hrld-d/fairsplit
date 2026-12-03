@@ -1,4 +1,3 @@
-
 import { CATEGORIES, formatCurrency } from "../config/constants";
 
 export default function ExpensesList({
@@ -17,6 +16,17 @@ export default function ExpensesList({
   onEditExpense,
   onDeleteExpense,
 }) {
+  const hasActiveFilters =
+    Boolean(String(search || "").trim()) ||
+    categoryFilter !== "All" ||
+    statusFilter !== "All";
+
+  function handleResetFilters() {
+    setSearch("");
+    setCategoryFilter("All");
+    setStatusFilter("All");
+  }
+
   return (
     <section className="rounded-xl bg-[#141A18] border border-[#252D29] p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -53,6 +63,16 @@ export default function ExpensesList({
             <option value="Pending">Pending</option>
             <option value="Settled">Settled</option>
           </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="rounded-lg bg-[#1C2521] hover:bg-[#26332D] border border-[#252D29] px-3 py-2 text-xs font-medium text-slate-300 transition cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
 
           <button
             type="button"

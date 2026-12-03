@@ -635,6 +635,13 @@ export default function App() {
     [expenses]
   );
 
+  const visibleExpenses = useMemo(() => {
+    if (String(statusFilter).toLowerCase() === "settled") {
+      return expenses;
+    }
+    return activeExpenses;
+  }, [expenses, activeExpenses, statusFilter]);
+
   const dashboardExpenses = useMemo(
     () => expenses.filter(
       (exp) => !clearedExpenseIds.includes(String(exp.id))
@@ -898,7 +905,7 @@ export default function App() {
               selectedListing={selectedListing}
             />
             <ExpensesList
-              expenses={activeExpenses}
+              expenses={visibleExpenses}
               loading={loading}
               error={error}
               search={search}
