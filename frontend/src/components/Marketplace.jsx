@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createListing, getListings } from "../services/api";
+import { createListing, deleteListing, getListings } from "../services/api";
 import { formatCurrency } from "../config/constants";
 
 const FILTERS = [
@@ -55,6 +55,7 @@ export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [success, setSuccess] = useState("");
 
   const isBusinessOwner = user?.role === "business_owner";
@@ -151,6 +152,30 @@ export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
     }
   }
 
+  async function handleDeleteListing(listing) {
+    const confirmed = window.confirm(
+      `Delete "${listing.title}"? This action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(listing.id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const result = await deleteListing(token, listing.id);
+      if (selectedListing?.id === listing.id) {
+        setSelectedListing(null);
+      }
+      setSuccess(result.message || "Listing deleted successfully.");
+      await Promise.all([loadListings(), loadMyListings()]);
+    } catch (err) {
+      setError(err.message || "Failed to delete listing.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const filteredListings = useMemo(() => {
     return listings.filter((listing) => {
       const matchesCategory =
@@ -165,7 +190,7 @@ export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
     });
   }, [listings, search, category]);
 
-  function renderListings(items) {
+  function renderListings(items, { allowDelete = false } = {}) {
     if (items.length === 0) {
       return (
         <div className="text-center py-16 bg-[#141A18] border border-[#252D29] rounded-xl">
@@ -179,57 +204,75 @@ export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
 
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {items.map((listing) => (
-          <article
-            key={listing.id}
-            className="bg-[#141A18] border border-[#252D29] rounded-xl overflow-hidden hover:border-emerald-500/50 transition-colors"
-          >
-            {listing.image_url ? (
-              <img
-                src={listing.image_url}
-                alt={listing.title}
-                className="w-full h-48 object-cover bg-[#0B0F0E]"
-              />
-            ) : (
-              <div className="w-full h-48 bg-[#0B0F0E] flex items-center justify-center text-gray-500 text-sm">
-                No image available
-              </div>
-            )}
+        {items.map((listing) => {
+          const isDeleting = deletingId === listing.id;
 
-            <div className="p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold text-white">{listing.title}</h3>
-                <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md capitalize shrink-0">
-                  {listing.listing_type}
-                </span>
-              </div>
-
-              <p className="text-sm text-gray-400 line-clamp-2">
-                {listing.description || "No description available."}
-              </p>
-
-              {listing.location && (
-                <p className="text-xs text-gray-500">{listing.location}</p>
+          return (
+            <article
+              key={listing.id}
+              className="bg-[#141A18] border border-[#252D29] rounded-xl overflow-hidden hover:border-emerald-500/50 transition-colors"
+            >
+              {listing.image_url ? (
+                <img
+                  src={listing.image_url}
+                  alt={listing.title}
+                  className="w-full h-48 object-cover bg-[#0B0F0E]"
+                />
+              ) : (
+                <div className="w-full h-48 bg-[#0B0F0E] flex items-center justify-center text-gray-500 text-sm">
+                  No image available
+                </div>
               )}
 
-              <div className="flex items-center justify-between pt-3 border-t border-[#252D29]">
-                <div>
-                  <p className="text-xs text-gray-500">Price</p>
-                  <p className="font-semibold text-white">
-                    ₱{formatCurrency(listing.price)}
-                  </p>
+              <div className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-semibold text-white">{listing.title}</h3>
+                  <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md capitalize shrink-0">
+                    {listing.listing_type}
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedListing(listing)}
-                  className="text-sm text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
-                >
-                  View details →
-                </button>
+
+                <p className="text-sm text-gray-400 line-clamp-2">
+                  {listing.description || "No description available."}
+                </p>
+
+                {listing.location && (
+                  <p className="text-xs text-gray-500">{listing.location}</p>
+                )}
+
+                <div className="flex items-center justify-between pt-3 border-t border-[#252D29] gap-2">
+                  <div>
+                    <p className="text-xs text-gray-500">Price</p>
+                    <p className="font-semibold text-white">
+                      ₱{formatCurrency(listing.price)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {allowDelete && (
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => handleDeleteListing(listing)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 disabled:opacity-50 transition-colors"
+                      >
+                        {isDeleting ? "Deleting..." : "Delete"}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedListing(listing)}
+                      className="text-sm text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
+                    >
+                      View details →
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     );
   }
@@ -578,7 +621,7 @@ export default function Marketplace({ token, user: userProp, onAddToAmbagan }) {
               Manage and view the listings published by your business.
             </p>
           </div>
-          {renderListings(myListings)}
+          {renderListings(myListings, { allowDelete: true })}
         </>
       )}
     </section>

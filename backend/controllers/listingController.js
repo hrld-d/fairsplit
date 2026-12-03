@@ -158,6 +158,41 @@ exports.createListing = async (req, res) => {
   }
 };
 
+exports.deleteListing = async (req, res) => {
+  try {
+    const listingId = Number(req.params.id);
+
+    if (!Number.isInteger(listingId) || listingId <= 0) {
+      return res.status(400).json({ message: "Invalid listing ID." });
+    }
+
+    const [rows] = await pool.query(
+      "SELECT id, created_by FROM listings WHERE id = ? LIMIT 1",
+      [listingId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Listing not found." });
+    }
+
+    const isAdmin = await checkAdmin(req.user.id);
+    const isOwner = Number(rows[0].created_by) === Number(req.user.id);
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: "You can only delete your own listings.",
+      });
+    }
+
+    await pool.query("DELETE FROM listings WHERE id = ?", [listingId]);
+
+    res.json({ message: "Listing deleted successfully." });
+  } catch (error) {
+    console.error("Delete listing error:", error);
+    res.status(500).json({ message: "Failed to delete listing." });
+  }
+};
+
 exports.getPendingBusinessApplications = async (req, res) => {
   try {
     const isAdmin = await checkAdmin(req.user.id);
