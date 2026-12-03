@@ -1,4 +1,3 @@
-
 const pool = require("../config/db");
 
 function computeStatus(shares) {
@@ -47,6 +46,16 @@ function normalizeShares(totalAmount, rawShares, ownerId) {
   ) {
     return {
       error: "Each member must have a name and a share amount greater than 0.",
+    };
+  }
+
+  if (
+    cleaned.some(
+      (s) => !s.memberUserId || Number(s.memberUserId) <= 0
+    )
+  ) {
+    return {
+      error: "Every member in a shared bill must be a linked friend account.",
     };
   }
 
@@ -469,9 +478,6 @@ exports.createExpense = async (req, res) => {
         s.memberUserId &&
         Number(s.memberUserId) !== Number(req.user.id)
     );
-    console.log("CREATOR ID:", req.user.id);
-console.log("NORMALIZED SHARES:", normalized.shares);
-console.log("INVITED SHARES:", invitedShares);
 
     const status = computeStatus(acceptedShares);
 

@@ -57,6 +57,24 @@ function getClearedIds(userId) {
   }
 }
 
+function normalizeFriendLookup(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^@+/, "")
+    .toLowerCase();
+}
+
+function findMatchingFriend(rawValue, friendsList) {
+  const needle = normalizeFriendLookup(rawValue);
+  if (!needle) return null;
+
+  return (
+    friendsList.find((f) => normalizeFriendLookup(f.username) === needle) ||
+    friendsList.find((f) => normalizeFriendLookup(f.name) === needle) ||
+    null
+  );
+}
+
 export default function App() {
   const [token, setToken] = useState(
     () => sessionStorage.getItem("fairsplit_token") || ""
@@ -349,11 +367,25 @@ export default function App() {
   }
 
   function handleAddMember(name = "", userId = null) {
+    if (!friends.length) {
+      setFormError(
+        "You must add a friend before adding members to a shared bill."
+      );
+      return;
+    }
+
+    setFormError("");
+    const matchedFriend = userId
+      ? friends.find((f) => String(f.friendUserId) === String(userId))
+      : findMatchingFriend(name, friends);
+
     const updated = [
       ...members,
       {
-        memberName: name,
-        memberUserId: userId,
+        memberName: matchedFriend
+          ? matchedFriend.username || matchedFriend.name || name
+          : name,
+        memberUserId: matchedFriend ? matchedFriend.friendUserId : null,
         amount: "",
         isPaid: false,
         paymentMethod: defaultPaymentMethod,
@@ -380,6 +412,8 @@ export default function App() {
   function handleMemberChange(index, field, value) {
     if (index === 0 && ["memberName", "memberUserId"].includes(field)) return;
 
+    setFormError("");
+
     const updated = members.map((member, i) => {
       if (i !== index) return member;
 
@@ -392,8 +426,18 @@ export default function App() {
           ...member,
           memberUserId: friend?.friendUserId || null,
           memberName: friend
-            ? friend.username || friend.name || member.memberName
+            ? friend.username || friend.name || ""
             : member.memberName,
+        };
+      }
+
+      if (field === "memberName") {
+        const matchedFriend = findMatchingFriend(value, friends);
+
+        return {
+          ...member,
+          memberName: value,
+          memberUserId: matchedFriend ? matchedFriend.friendUserId : null,
         };
       }
 
@@ -491,6 +535,17 @@ export default function App() {
 
     if (!members.length) {
       setFormError("Add at least one member to this ambagan.");
+      return;
+    }
+
+    const hasInvalidMember = members.some(
+      (member, index) => index !== 0 && !member.memberUserId
+    );
+
+    if (hasInvalidMember) {
+      setFormError(
+        "You can only add members who are already in your friends list."
+      );
       return;
     }
 

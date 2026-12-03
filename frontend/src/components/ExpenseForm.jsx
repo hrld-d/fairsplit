@@ -1,4 +1,3 @@
-
 import { CATEGORIES, PAYMENT_METHODS } from "../config/constants";
 
 export default function ExpenseForm({
@@ -39,6 +38,11 @@ export default function ExpenseForm({
     "w-full rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-emerald-600";
 
   const labelClass = "block text-xs text-slate-400 mb-1.5";
+
+  const hasFriends = friends.length > 0;
+  const hasUnlinkedNonOwner = members.some(
+    (member, idx) => idx !== 0 && !member.memberUserId
+  );
 
   return (
     <section className="rounded-xl bg-[#141A18] border border-[#252D29] p-6">
@@ -205,9 +209,16 @@ export default function ExpenseForm({
 
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm font-medium text-slate-200">
-              Member Shares
-            </span>
+            <div>
+              <span className="text-sm font-medium text-slate-200">
+                Member Shares
+              </span>
+              {!hasFriends && (
+                <p className="text-xs text-amber-400 mt-0.5">
+                  You don&apos;t have any friends yet. Add a friend in the Friends tab before adding members.
+                </p>
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -236,128 +247,162 @@ export default function ExpenseForm({
 
               <button
                 type="button"
+                disabled={!hasFriends}
                 onClick={() => onAddMember("")}
-                className="text-xs px-3 py-2 rounded-lg bg-[#1C2521] hover:bg-[#26332D] text-slate-200 border border-[#252D29] transition cursor-pointer"
+                title={
+                  hasFriends
+                    ? "Add a friend to this shared bill"
+                    : "Add a friend first to add members"
+                }
+                className="text-xs px-3 py-2 rounded-lg bg-[#1C2521] hover:bg-[#26332D] disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-[#252D29] transition cursor-pointer"
               >
                 + Add Member
               </button>
             </div>
           </div>
 
+          <datalist id="fairsplit-friends-list">
+            {friends.map((friend) => {
+              const label = friend.username || friend.name || "";
+              return (
+                <option key={friend.friendUserId} value={label}>
+                  {friend.name && friend.username && friend.name !== friend.username
+                    ? `${friend.name} (@${friend.username})`
+                    : label}
+                </option>
+              );
+            })}
+          </datalist>
+
           <div className="space-y-3">
-            {members.map((member, idx) => (
-              <div
-                key={idx}
-                className="rounded-lg border border-[#252D29] bg-[#0B0F0E] p-3 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2"
-              >
-                <div className="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
-                  <div className="flex-1 min-w-0">
-                    {idx === 0 ? (
-                      <div className="w-full rounded-lg bg-[#141A18] border border-emerald-600/30 px-3 py-2 text-sm text-emerald-400">
-                        {member.memberName} (You - Owner)
+            {members.map((member, idx) => {
+              const isOwner = idx === 0;
+              const isLinked = Boolean(member.memberUserId);
+
+              return (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-[#252D29] bg-[#0B0F0E] p-3 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2"
+                >
+                  <div className="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      {isOwner ? (
+                        <div className="w-full rounded-lg bg-[#141A18] border border-emerald-600/30 px-3 py-2 text-sm text-emerald-400">
+                          {member.memberName} (You - Owner)
+                        </div>
+                      ) : (
+                        <div>
+                          <input
+                            type="text"
+                            list="fairsplit-friends-list"
+                            placeholder="Type a friend's username or name..."
+                            value={member.memberName}
+                            onChange={(e) =>
+                              onMemberChange(idx, "memberName", e.target.value)
+                            }
+                            required
+                            className={inputClass}
+                          />
+                          {!isLinked && String(member.memberName || "").trim() !== "" && (
+                            <p className="text-[11px] text-rose-400 mt-1">
+                              Not in your friends list. Type an exact friend&apos;s username or name.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {isOwner ? (
+                      <div className="w-full sm:w-44 rounded-lg bg-[#141A18] border border-[#252D29] px-3 py-2 text-xs text-slate-500">
+                        Your account
                       </div>
                     ) : (
-                      <input
-                        type="text"
-                        placeholder="Member name"
-                        value={member.memberName}
+                      <select
+                        value={member.memberUserId || ""}
                         onChange={(e) =>
-                          onMemberChange(idx, "memberName", e.target.value)
+                          onMemberChange(idx, "memberUserId", e.target.value)
                         }
-                        className={inputClass}
-                      />
+                        required
+                        className="w-full sm:w-44 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
+                      >
+                        <option value="">Select friend...</option>
+                        {friends.map((friend) => (
+                          <option
+                            key={friend.friendUserId}
+                            value={friend.friendUserId}
+                          >
+                            @{friend.username}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
 
-                  {idx === 0 ? (
-                    <div className="w-full sm:w-44 rounded-lg bg-[#141A18] border border-[#252D29] px-3 py-2 text-xs text-slate-500">
-                      Your account
-                    </div>
-                  ) : (
-                    <select
-                      value={member.memberUserId || ""}
+                  {isLinked && (
+                    <span className="px-2 py-2 text-[11px] text-emerald-400 shrink-0">
+                      ✓ Linked
+                    </span>
+                  )}
+
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="Share amount"
+                    value={member.amount}
+                    onChange={(e) =>
+                      onMemberChange(idx, "amount", e.target.value)
+                    }
+                    required
+                    className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-600"
+                  />
+
+                  <select
+                    value={member.paymentMethod || defaultPaymentMethod}
+                    onChange={(e) =>
+                      onMemberChange(idx, "paymentMethod", e.target.value)
+                    }
+                    className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
+                  >
+                    {PAYMENT_METHODS.map((pm) => (
+                      <option key={pm} value={pm}>
+                        {pm}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#141A18] border border-[#252D29] text-xs text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(member.isPaid)}
                       onChange={(e) =>
-                        onMemberChange(idx, "memberUserId", e.target.value)
+                        onMemberChange(idx, "isPaid", e.target.checked)
                       }
-                      className="w-full sm:w-44 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
+                      className="rounded accent-emerald-500"
+                    />
+                    Paid
+                  </label>
+
+                  {!isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveMember(idx)}
+                      className="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs border border-rose-500/20 transition cursor-pointer"
                     >
-                      <option value="">Unlinked member</option>
-                      {friends.map((friend) => (
-                        <option
-                          key={friend.friendUserId}
-                          value={friend.friendUserId}
-                        >
-                          @{friend.username}
-                        </option>
-                      ))}
-                    </select>
+                      Remove
+                    </button>
                   )}
                 </div>
-
-                {member.memberUserId && (
-                  <span className="px-2 py-2 text-[11px] text-emerald-400">
-                    ✓ Linked
-                  </span>
-                )}
-
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="Share amount"
-                  value={member.amount}
-                  onChange={(e) =>
-                    onMemberChange(idx, "amount", e.target.value)
-                  }
-                  required
-                  className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-600"
-                />
-
-                <select
-                  value={member.paymentMethod || defaultPaymentMethod}
-                  onChange={(e) =>
-                    onMemberChange(idx, "paymentMethod", e.target.value)
-                  }
-                  className="w-full sm:w-36 rounded-lg bg-[#0B0F0E] border border-[#252D29] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-600"
-                >
-                  {PAYMENT_METHODS.map((pm) => (
-                    <option key={pm} value={pm}>
-                      {pm}
-                    </option>
-                  ))}
-                </select>
-
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#141A18] border border-[#252D29] text-xs text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(member.isPaid)}
-                    onChange={(e) =>
-                      onMemberChange(idx, "isPaid", e.target.checked)
-                    }
-                    className="rounded accent-emerald-500"
-                  />
-                  Paid
-                </label>
-
-                {idx !== 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveMember(idx)}
-                    className="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs border border-rose-500/20 transition cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         <div className="flex justify-end pt-2 border-t border-[#252D29]">
           <button
             type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-sm font-medium text-white transition cursor-pointer"
+            disabled={submitting || hasUnlinkedNonOwner}
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 text-sm font-medium text-white transition cursor-pointer"
           >
             {submitting
               ? "Saving..."
