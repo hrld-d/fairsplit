@@ -636,11 +636,30 @@ export default function App() {
   );
 
   const visibleExpenses = useMemo(() => {
-    if (String(statusFilter).toLowerCase() === "settled") {
-      return expenses;
-    }
-    return activeExpenses;
-  }, [expenses, activeExpenses, statusFilter]);
+    const baseList =
+      String(statusFilter).toLowerCase() === "settled"
+        ? expenses
+        : activeExpenses;
+
+    const query = String(search || "").trim().toLowerCase();
+
+    return baseList.filter((exp) => {
+      const matchesSearch =
+        !query || String(exp.title || "").toLowerCase().includes(query);
+
+      const matchesCategory =
+        categoryFilter === "All" ||
+        String(exp.category || "").trim().toLowerCase() ===
+          String(categoryFilter).trim().toLowerCase();
+
+      const matchesStatus =
+        statusFilter === "All" ||
+        String(exp.status || "").trim().toLowerCase() ===
+          String(statusFilter).trim().toLowerCase();
+
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
+  }, [expenses, activeExpenses, search, categoryFilter, statusFilter]);
 
   const dashboardExpenses = useMemo(
     () => expenses.filter(

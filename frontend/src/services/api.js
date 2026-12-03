@@ -120,8 +120,23 @@ export async function markNotificationRead(token, notificationId) {
   return handleResponse(res, "Failed to update notification.");
 }
 
-export async function getExpenses(token) {
-  const res = await fetch(EXPENSES_API, {
+export async function getExpenses(token, filters = {}) {
+  const params = new URLSearchParams();
+
+  if (filters.search && String(filters.search).trim()) {
+    params.set("search", String(filters.search).trim());
+  }
+  if (filters.category && filters.category !== "All") {
+    params.set("category", filters.category);
+  }
+  if (filters.status && filters.status !== "All") {
+    params.set("status", filters.status);
+  }
+
+  const query = params.toString();
+  const url = query ? `${EXPENSES_API}?${query}` : EXPENSES_API;
+
+  const res = await fetch(url, {
     headers: authHeaders(token),
   });
 
