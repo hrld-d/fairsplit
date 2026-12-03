@@ -1,4 +1,3 @@
-
 const pool = require("../config/db");
 
 const allowedTypes = [
@@ -7,6 +6,7 @@ const allowedTypes = [
   "restaurant",
   "activity",
   "product",
+  "rental",
   "other",
 ];
 
@@ -279,8 +279,8 @@ exports.getMyBusinessApplication = async (req, res) => {
     );
 
     if (applications.length === 0) {
-  return res.json(null);
-}
+      return res.json(null);
+    }
 
     res.json(applications[0]);
   } catch (error) {
