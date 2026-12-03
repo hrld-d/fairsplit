@@ -1,3 +1,4 @@
+
 const pool = require("../config/db");
 
 exports.getBusinessOrders = async (req, res) => {
@@ -98,33 +99,53 @@ exports.getBusinessOrders = async (req, res) => {
   }
 };
 
-
 exports.updateBusinessOrderStatus = async (req, res) => {
+  const { status } = req.body;
+  const { id } = req.params;
+
+  const allowedTransitions = {
+    awaiting_approval: ["processing", "rejected"],
+    awaiting_payment: [],
+    processing: ["confirmed", "completed"],
+    confirmed: ["completed"],
+    completed: [],
+    rejected: [],
+    cancelled: [],
+  };
+
+  const messages = {
+    processing: "Your order has been approved and is being processed.",
+    confirmed: "Your order is ready.",
+    completed: "Your order has been marked as completed.",
+    rejected: "Your order has been rejected by the business owner.",
+  };
+
+  let conn;
+
   try {
-    const { status } = req.body;
-    const { id } = req.params;
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
 
-    const allowedTransitions = {
-  awaiting_approval: ["processing", "rejected"],
-  awaiting_payment: [],
-  processing: ["confirmed", "completed"],
-  confirmed: ["completed"],
-  completed: [],
-  rejected: [],
-  cancelled: [],
-};
-
-    const [orders] = await pool.query(
-      `SELECT mo.id, mo.expense_id, mo.status, e.user_id, e.title
-       FROM marketplace_orders mo
-       JOIN listings l ON l.id = mo.listing_id
-       JOIN expenses e ON e.id = mo.expense_id
-       WHERE mo.id = ?
-       AND l.created_by = ?`,
+    const [orders] = await conn.query(
+      `SELECT
+        mo.id,
+        mo.expense_id,
+        mo.status,
+        e.user_id,
+        e.title,
+        l.listing_type,
+        l.created_by
+      FROM marketplace_orders mo
+      JOIN listings l ON l.id = mo.listing_id
+      JOIN expenses e ON e.id = mo.expense_id
+      WHERE mo.id = ?
+      AND l.created_by = ?
+      FOR UPDATE`,
       [id, req.user.id]
     );
 
     if (!orders.length) {
+      await conn.rollback();
       return res.status(404).json({
         message: "Order not found.",
       });
@@ -134,26 +155,72 @@ exports.updateBusinessOrderStatus = async (req, res) => {
     const allowed = allowedTransitions[order.status] || [];
 
     if (!allowed.includes(status)) {
-  return res.status(400).json({
-    message: `Cannot change order from ${order.status} to ${status}.`,
-  });
-}
+      await conn.rollback();
+      return res.status(400).json({
+        message: `Cannot change order from ${order.status} to ${status}.`,
+      });
+    }
 
-    await pool.query(
+    await conn.query(
       `UPDATE marketplace_orders
        SET status = ?
        WHERE id = ?`,
       [status, id]
     );
 
-    const messages = {
-      processing: "Your order has been approved and is being processed.",
-      confirmed: "Your order is ready.",
-      completed: "Your order has been marked as completed.",
-      rejected: "Your order has been rejected by the business owner.",
-    };
+    if (status === "processing") {
+      const [existingPayouts] = await conn.query(
+        `SELECT id
+         FROM payouts
+         WHERE expense_id = ?
+         AND payout_type = 'business'
+         FOR UPDATE`,
+        [order.expense_id]
+      );
 
-    await pool.query(
+      if (!existingPayouts.length) {
+        await conn.query(
+          `INSERT INTO payouts
+           (expense_id, recipient_user_id, amount, payout_type, status)
+           VALUES (?, ?, ?, 'business', 'processing')`,
+          [order.expense_id, order.created_by, 0]
+        );
+      } else {
+        await conn.query(
+          `UPDATE payouts
+           SET status = 'processing'
+           WHERE expense_id = ?
+           AND payout_type = 'business'
+           AND status = 'pending'`,
+          [order.expense_id]
+        );
+      }
+    }
+
+    if (status === "completed") {
+      await conn.query(
+        `UPDATE payouts
+         SET status = 'completed',
+             completed_at = NOW()
+         WHERE expense_id = ?
+         AND payout_type = 'business'
+         AND status IN ('pending', 'processing')`,
+        [order.expense_id]
+      );
+    }
+
+    if (status === "rejected") {
+      await conn.query(
+        `UPDATE payouts
+         SET status = 'failed'
+         WHERE expense_id = ?
+         AND payout_type = 'business'
+         AND status IN ('pending', 'processing')`,
+        [order.expense_id]
+      );
+    }
+
+    await conn.query(
       `INSERT INTO notifications
        (user_id, request_id, type, message)
        VALUES (?, NULL, ?, ?)`,
@@ -164,14 +231,20 @@ exports.updateBusinessOrderStatus = async (req, res) => {
       ]
     );
 
+    await conn.commit();
+
     res.json({
       message: messages[status],
       status,
     });
   } catch (err) {
+    if (conn) await conn.rollback();
+
     console.error("Update business order error:", err);
     res.status(500).json({
-      message: "Could not update order.",
+      message: "Could not update business order.",
     });
+  } finally {
+    if (conn) conn.release();
   }
 };

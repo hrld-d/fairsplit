@@ -1,3 +1,4 @@
+
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
@@ -211,7 +212,12 @@ exports.login = async (req, res) => {
 exports.getFriends = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT f.id, u.id AS friendUserId, u.name, u.username, u.email
+      `SELECT
+        f.id,
+        u.id AS friendUserId,
+        u.name,
+        u.username,
+        u.profile_picture AS profilePicture
        FROM friends f
        JOIN users u ON u.id = f.friend_user_id
        WHERE f.user_id = ?
@@ -222,7 +228,9 @@ exports.getFriends = async (req, res) => {
     res.json(rows);
   } catch (err) {
     console.error("getFriends error:", err);
-    res.status(500).json({ message: "Database error loading friends." });
+    res.status(500).json({
+      message: "Database error loading friends.",
+    });
   }
 };
 

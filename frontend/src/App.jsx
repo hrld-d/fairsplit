@@ -38,6 +38,16 @@ const USER_TABS = [
   { id: "completed-payments", label: "Completed Payments" },
 ];
 
+function getClearedIds(userId) {
+  try {
+    return JSON.parse(
+      localStorage.getItem(`fairsplit_cleared_${userId}`) || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [token, setToken] = useState(
     () => localStorage.getItem("fairsplit_token") || ""
@@ -56,11 +66,9 @@ export default function App() {
       const savedUser = JSON.parse(
         localStorage.getItem("fairsplit_user") || "null"
       );
-
       if (savedUser?.role === "business_owner") return "business-orders";
       if (savedUser?.role === "admin") return "admin";
     } catch {}
-
     return "overview";
   });
 
@@ -74,10 +82,14 @@ export default function App() {
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
 
+  const [clearedExpenseIds, setClearedExpenseIds] = useState(
+    () => getClearedIds(user?.id)
+  );
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("GCash");
+  const [defaultPaymentMethod] = useState("GCash");
 
   const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState("");
@@ -96,27 +108,18 @@ export default function App() {
   const isBusinessOwner = user?.role === "business_owner";
   const isAdmin = user?.role === "admin";
 
-  function handleAuthSuccess({
-    token: nextToken,
-    user: nextUser,
-    loginPortal,
-  }) {
+  function handleAuthSuccess({ token: nextToken, user: nextUser, loginPortal }) {
     localStorage.setItem("fairsplit_token", nextToken);
     localStorage.setItem("fairsplit_user", JSON.stringify(nextUser));
 
     setToken(nextToken);
     setUser(nextUser);
+    setClearedExpenseIds(getClearedIds(nextUser?.id));
 
-    if (nextUser?.role === "admin") {
-      setView("admin");
-    } else if (
-      nextUser?.role === "business_owner" ||
-      loginPortal === "business_owner"
-    ) {
+    if (nextUser?.role === "admin") setView("admin");
+    else if (nextUser?.role === "business_owner" || loginPortal === "business_owner") {
       setView("business-orders");
-    } else {
-      setView("overview");
-    }
+    } else setView("overview");
   }
 
   function handleLogout() {
@@ -132,6 +135,7 @@ export default function App() {
     setInvitations([]);
     setExpenses([]);
     setMembers([]);
+    setClearedExpenseIds([]);
     setSelectedListing(null);
     setRentalStartDate("");
     setRentalEndDate("");
@@ -147,10 +151,8 @@ export default function App() {
 
   async function loadFriends() {
     if (!token || isAdmin || isBusinessOwner) return;
-
     try {
-      const list = await getFriends(token);
-      setFriends(list);
+      setFriends(await getFriends(token));
     } catch (err) {
       if (err.status === 401) handleLogout();
     }
@@ -158,10 +160,8 @@ export default function App() {
 
   async function loadNotifications() {
     if (!token || isAdmin) return;
-
     try {
-      const list = await getNotifications(token);
-      setNotifications(list);
+      setNotifications(await getNotifications(token));
     } catch (err) {
       if (err.status === 401) handleLogout();
     }
@@ -169,10 +169,8 @@ export default function App() {
 
   async function loadIncomingRequests() {
     if (!token || isAdmin || isBusinessOwner) return;
-
     try {
-      const list = await getIncomingRequests(token);
-      setIncomingRequests(list);
+      setIncomingRequests(await getIncomingRequests(token));
     } catch (err) {
       if (err.status === 401) handleLogout();
     }
@@ -180,12 +178,32 @@ export default function App() {
 
   async function loadIncomingInvitations() {
     if (!token || isAdmin || isBusinessOwner) return;
-
     try {
-      const list = await getIncomingInvitations(token);
-      setInvitations(list);
+      setInvitations(await getIncomingInvitations(token));
     } catch (err) {
       if (err.status === 401) handleLogout();
+    }
+  }
+
+  async function loadExpenses(silent = false) {
+    if (!token || isAdmin || isBusinessOwner) return;
+    if (!silent) setLoading(true);
+    setError("");
+
+    try {
+      setExpenses(await getExpenses(token, {
+        search,
+        category: categoryFilter,
+        status: statusFilter,
+      }));
+    } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+        return;
+      }
+      setError(err.message || "Unable to connect to backend.");
+    } finally {
+      if (!silent) setLoading(false);
     }
   }
 
@@ -201,7 +219,6 @@ export default function App() {
   async function handleRespondToRequest(requestId, action) {
     try {
       await respondToFriendRequest(token, requestId, action);
-
       await Promise.all([
         loadIncomingRequests(),
         loadFriends(),
@@ -212,51 +229,52 @@ export default function App() {
     }
   }
 
-  async function handleRespondToInvitation(invitationId, action) {
+  async function handleRespondToInvitation(id, action) {
     try {
-      if (action === "accept") {
-        await acceptExpenseInvitation(token, invitationId);
-      } else if (action === "reject") {
-        await rejectExpenseInvitation(token, invitationId);
-      } else {
-        return;
-      }
+      if (action === "accept") await acceptExpenseInvitation(token, id);
+      else if (action === "reject") await rejectExpenseInvitation(token, id);
+      else return;
 
       await Promise.all([
         loadIncomingInvitations(),
         loadNotifications(),
         loadExpenses(true),
       ]);
-
       setError("");
     } catch (err) {
       setError(err.message || "Unable to respond to invitation.");
     }
   }
 
-  async function loadExpenses(silent = false) {
-    if (!token || isAdmin || isBusinessOwner) return;
+  async function handleClearDashboard() {
+    const confirmed = window.confirm(
+      "Clear your dashboard totals and member balances?\n\nYour expenses, shares, payment history, and Marketplace records will NOT be deleted."
+    );
 
-    if (!silent) setLoading(true);
-    setError("");
+    if (!confirmed) return;
 
     try {
-      const list = await getExpenses(token, {
-        search,
-        category: categoryFilter,
-        status: statusFilter,
+      const allExpenses = await getExpenses(token, {
+        search: "",
+        category: "All",
+        status: "All",
       });
 
-      setExpenses(list);
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-        return;
-      }
+      const ids = [
+        ...new Set([
+          ...clearedExpenseIds.map(String),
+          ...allExpenses.map((expense) => String(expense.id)),
+        ]),
+      ];
 
-      setError(err.message || "Unable to connect to backend.");
-    } finally {
-      if (!silent) setLoading(false);
+      localStorage.setItem(
+        `fairsplit_cleared_${user.id}`,
+        JSON.stringify(ids)
+      );
+
+      setClearedExpenseIds(ids);
+    } catch (err) {
+      setError(err.message || "Could not clear dashboard.");
     }
   }
 
@@ -274,7 +292,6 @@ export default function App() {
 
   useEffect(() => {
     if (!token || isAdmin || isBusinessOwner) return;
-
     loadExpenses();
   }, [token, user?.role, search, categoryFilter, statusFilter]);
 
@@ -283,7 +300,6 @@ export default function App() {
 
     const timer = setInterval(() => {
       loadNotifications();
-
       if (!isBusinessOwner) {
         loadIncomingRequests();
         loadIncomingInvitations();
@@ -294,29 +310,23 @@ export default function App() {
     return () => clearInterval(timer);
   }, [token, user?.role, search, categoryFilter, statusFilter]);
 
-  function applyEqualSplit(nextTotal, nextMembers) {
-    const amt = Number(nextTotal);
-    const count = nextMembers.length;
-
-    if (!amt || amt <= 0 || count === 0) {
-      return nextMembers.map((m) => ({ ...m, amount: "" }));
+  function applyEqualSplit(total, list) {
+    const amount = Number(total);
+    if (!amount || amount <= 0 || !list.length) {
+      return list.map((member) => ({ ...member, amount: "" }));
     }
 
-    const baseShare = Number((amt / count).toFixed(2));
-    const remainder = Number((amt - baseShare * count).toFixed(2));
+    const base = Number((amount / list.length).toFixed(2));
+    const remainder = Number((amount - base * list.length).toFixed(2));
 
-    return nextMembers.map((m, idx) => ({
-      ...m,
-      amount:
-        idx === 0
-          ? (baseShare + remainder).toFixed(2)
-          : baseShare.toFixed(2),
+    return list.map((member, index) => ({
+      ...member,
+      amount: (base + (index === 0 ? remainder : 0)).toFixed(2),
     }));
   }
 
   function handleTotalAmountChange(value) {
     setTotalAmount(value);
-
     if (splitMode === "equal") {
       setMembers((prev) => applyEqualSplit(value, prev));
     }
@@ -324,18 +334,17 @@ export default function App() {
 
   function handleSplitModeChange(mode) {
     setSplitMode(mode);
-
     if (mode === "equal") {
       setMembers((prev) => applyEqualSplit(totalAmount, prev));
     }
   }
 
-  function handleAddMember(presetName = "", presetUserId = null) {
+  function handleAddMember(name = "", userId = null) {
     const updated = [
       ...members,
       {
-        memberName: presetName,
-        memberUserId: presetUserId,
+        memberName: name,
+        memberUserId: userId,
         amount: "",
         isPaid: false,
         paymentMethod: defaultPaymentMethod,
@@ -351,9 +360,7 @@ export default function App() {
 
   function handleRemoveMember(index) {
     if (index === 0 || members.length <= 1) return;
-
-    const updated = members.filter((_, idx) => idx !== index);
-
+    const updated = members.filter((_, i) => i !== index);
     setMembers(
       splitMode === "equal"
         ? applyEqualSplit(totalAmount, updated)
@@ -362,12 +369,10 @@ export default function App() {
   }
 
   function handleMemberChange(index, field, value) {
-    if (index === 0 && (field === "memberName" || field === "memberUserId")) {
-      return;
-    }
+    if (index === 0 && ["memberName", "memberUserId"].includes(field)) return;
 
-    const updated = members.map((m, idx) => {
-      if (idx !== index) return m;
+    const updated = members.map((member, i) => {
+      if (i !== index) return member;
 
       if (field === "memberUserId") {
         const friend = friends.find(
@@ -375,51 +380,42 @@ export default function App() {
         );
 
         return {
-          ...m,
-          memberUserId: friend ? friend.friendUserId : null,
+          ...member,
+          memberUserId: friend?.friendUserId || null,
           memberName: friend
-            ? friend.username || friend.name || m.memberName
-            : m.memberName,
+            ? friend.username || friend.name || member.memberName
+            : member.memberName,
         };
       }
 
-      return {
-        ...m,
-        [field]: value,
-      };
+      return { ...member, [field]: value };
     });
 
     if (field === "amount") setSplitMode("custom");
-
     setMembers(updated);
   }
 
   function createInitialMembers() {
-    const ownerName = user?.username || user?.name || "You";
+    const list = [{
+      memberName: user?.username || user?.name || "You",
+      memberUserId: user?.id || null,
+      amount: "",
+      isPaid: false,
+      paymentMethod: defaultPaymentMethod,
+    }];
 
-    const initialMembers = [
-      {
-        memberName: ownerName,
-        memberUserId: user?.id || null,
-        amount: "",
-        isPaid: false,
-        paymentMethod: defaultPaymentMethod,
-      },
-    ];
-
-    if (friends.length > 0) {
-      const firstFriend = friends[0];
-
-      initialMembers.push({
-        memberName: firstFriend.username || firstFriend.name || "",
-        memberUserId: firstFriend.friendUserId || null,
+    if (friends.length) {
+      const friend = friends[0];
+      list.push({
+        memberName: friend.username || friend.name || "",
+        memberUserId: friend.friendUserId || null,
         amount: "",
         isPaid: false,
         paymentMethod: defaultPaymentMethod,
       });
     }
 
-    return initialMembers;
+    return list;
   }
 
   function resetForm() {
@@ -467,18 +463,15 @@ export default function App() {
     setDate(expense.date);
     setTotalAmount(String(expense.totalAmount));
     setSplitMode("custom");
-
-    const existingShares = expense.shares.map((s) => ({
-      id: s.id,
-      memberUserId: s.memberUserId || null,
-      memberName: s.memberName,
-      amount: String(s.amount),
-      isPaid: Boolean(s.isPaid),
-      paymentMethod: s.paymentMethod || defaultPaymentMethod,
-      paidAt: s.paidAt || null,
-    }));
-
-    setMembers(existingShares);
+    setMembers(expense.shares.map((share) => ({
+      id: share.id,
+      memberUserId: share.memberUserId || null,
+      memberName: share.memberName,
+      amount: String(share.amount),
+      isPaid: Boolean(share.isPaid),
+      paymentMethod: share.paymentMethod || defaultPaymentMethod,
+      paidAt: share.paidAt || null,
+    })));
     setFormError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -487,7 +480,7 @@ export default function App() {
     e.preventDefault();
     setFormError("");
 
-    if (members.length === 0) {
+    if (!members.length) {
       setFormError("Add at least one member to this ambagan.");
       return;
     }
@@ -497,7 +490,6 @@ export default function App() {
         setFormError("Please select rental start and end dates.");
         return;
       }
-
       if (rentalEndDate < rentalStartDate) {
         setFormError("Rental end date cannot be earlier than start date.");
         return;
@@ -512,41 +504,30 @@ export default function App() {
       date,
       totalAmount: Number(totalAmount),
       listingId: selectedListing?.id || null,
-      rentalStartDate:
-        selectedListing?.listing_type === "rental"
-          ? rentalStartDate
-          : null,
-      rentalEndDate:
-        selectedListing?.listing_type === "rental"
-          ? rentalEndDate
-          : null,
-      shares: members.map((m, index) => ({
-        id: m.id,
-        memberUserId:
-          index === 0
-            ? Number(user?.id)
-            : m.memberUserId &&
-                Number(m.memberUserId) !== Number(user?.id)
-              ? Number(m.memberUserId)
-              : null,
-        memberName:
-          String(m.memberName || "").trim() ||
+      rentalStartDate: selectedListing?.listing_type === "rental"
+        ? rentalStartDate : null,
+      rentalEndDate: selectedListing?.listing_type === "rental"
+        ? rentalEndDate : null,
+      shares: members.map((member, index) => ({
+        id: member.id,
+        memberUserId: index === 0
+          ? Number(user?.id)
+          : member.memberUserId &&
+            Number(member.memberUserId) !== Number(user?.id)
+            ? Number(member.memberUserId) : null,
+        memberName: String(member.memberName || "").trim() ||
           (index === 0 ? user?.username || user?.name || "You" : ""),
-        amount: Number(m.amount),
-        isPaid: Boolean(m.isPaid),
-        paymentMethod: m.paymentMethod || defaultPaymentMethod,
-        paidAt: m.paidAt || null,
+        amount: Number(member.amount),
+        isPaid: Boolean(member.isPaid),
+        paymentMethod: member.paymentMethod || defaultPaymentMethod,
+        paidAt: member.paidAt || null,
       })),
     };
 
     try {
       await saveExpense(token, payload, editingId);
       resetForm();
-
-      await Promise.all([
-        loadExpenses(),
-        loadNotifications(),
-      ]);
+      await Promise.all([loadExpenses(), loadNotifications()]);
     } catch (err) {
       setFormError(err.message || "Could not save expense.");
     } finally {
@@ -556,12 +537,7 @@ export default function App() {
 
   async function handlePayShare(expenseId, shareId) {
     try {
-      const checkout = await createTestCheckout(
-        token,
-        expenseId,
-        shareId
-      );
-
+      const checkout = await createTestCheckout(token, expenseId, shareId);
       const confirmed = window.confirm(
         `TEST CHECKOUT\n\nAmount: ₱${Number(checkout.amount).toFixed(2)}\n\nThis is a simulated payment. No real money will be charged.\n\nContinue?`
       );
@@ -570,11 +546,8 @@ export default function App() {
 
       await completeTestCheckout(token, checkout.paymentId);
       await loadExpenses();
-
       setError("");
-      window.alert(
-        "Test payment successful! Your share is now marked as Paid."
-      );
+      window.alert("Test payment successful! Your share is now marked as Paid.");
     } catch (err) {
       setError(err.message || "Payment failed. Please try again.");
     }
@@ -583,9 +556,7 @@ export default function App() {
   async function handleDelete(expenseId) {
     try {
       await deleteExpenseById(token, expenseId);
-
       if (editingId === expenseId) resetForm();
-
       await loadExpenses();
       await loadNotifications();
     } catch (err) {
@@ -594,35 +565,36 @@ export default function App() {
   }
 
   const activeExpenses = useMemo(
-    () =>
-      expenses.filter(
-        (exp) => String(exp.status || "").toLowerCase() !== "settled"
-      ),
+    () => expenses.filter(
+      (exp) => String(exp.status || "").toLowerCase() !== "settled"
+    ),
     [expenses]
   );
 
-  const {
-    totalShared,
-    totalCollected,
-    totalPending,
-    memberBalances,
-  } = useMemo(() => {
+  const dashboardExpenses = useMemo(
+    () => expenses.filter(
+      (exp) => !clearedExpenseIds.includes(String(exp.id))
+    ),
+    [expenses, clearedExpenseIds]
+  );
+
+  const { totalShared, totalCollected, totalPending, memberBalances } = useMemo(() => {
     let shared = 0;
     let collected = 0;
     let pending = 0;
     const balanceMap = new Map();
 
-    for (const exp of expenses) {
+    for (const exp of dashboardExpenses) {
       shared += Number(exp.totalAmount || 0);
 
       for (const share of exp.shares || []) {
-        const rawName = (share.memberName || "Unnamed").trim();
-        const key = rawName.toLowerCase();
-        const amt = Number(share.amount || 0);
+        const name = (share.memberName || "Unnamed").trim();
+        const key = name.toLowerCase();
+        const amount = Number(share.amount || 0);
 
         if (!balanceMap.has(key)) {
           balanceMap.set(key, {
-            memberName: rawName,
+            memberName: name,
             totalShare: 0,
             paid: 0,
             remaining: 0,
@@ -630,14 +602,14 @@ export default function App() {
         }
 
         const entry = balanceMap.get(key);
-        entry.totalShare += amt;
+        entry.totalShare += amount;
 
         if (share.isPaid) {
-          collected += amt;
-          entry.paid += amt;
+          collected += amount;
+          entry.paid += amount;
         } else {
-          pending += amt;
-          entry.remaining += amt;
+          pending += amount;
+          entry.remaining += amount;
         }
       }
     }
@@ -648,23 +620,13 @@ export default function App() {
       totalPending: pending,
       memberBalances: Array.from(balanceMap.values()),
     };
-  }, [expenses]);
+  }, [dashboardExpenses]);
 
   function handleExportCsv() {
-    const rows = [
-      [
-        "Expense ID",
-        "Title",
-        "Category",
-        "Date",
-        "Bill Total",
-        "Bill Status",
-        "Member",
-        "Share Amount",
-        "Paid",
-        "Payment Method",
-      ],
-    ];
+    const rows = [[
+      "Expense ID", "Title", "Category", "Date", "Bill Total",
+      "Bill Status", "Member", "Share Amount", "Paid", "Payment Method",
+    ]];
 
     for (const exp of expenses) {
       for (const share of exp.shares || []) {
@@ -683,29 +645,22 @@ export default function App() {
       }
     }
 
-    const csvContent = rows.map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob(
+      [rows.map((row) => row.join(",")).join("\n")],
+      { type: "text/csv;charset=utf-8;" }
+    );
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
-    link.setAttribute(
-      "download",
-      `fairsplit-expenses-${new Date().toISOString().slice(0, 10)}.csv`
-    );
-
+    link.download = `fairsplit-expenses-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }
 
-  if (!token) {
-    return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
-  }
+  if (!token) return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
 
   if (isAdmin) {
     return (
@@ -713,31 +668,17 @@ export default function App() {
         <div className="max-w-5xl mx-auto space-y-8">
           <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">
-                FairSplit
-              </h1>
-              <p className="text-sm text-slate-400 mt-1">
-                Administrator Portal
-              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
+              <p className="text-sm text-slate-400 mt-1">Administrator Portal</p>
               <p className="text-xs text-slate-500 mt-1">
                 Signed in as {user?.username || user?.email}
               </p>
             </div>
-
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setProfileOpen(true)}
-                className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
-              >
+              <button onClick={() => setProfileOpen(true)} className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">
                 Profile
               </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
-              >
+              <button onClick={handleLogout} className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
                 Log Out
               </button>
             </div>
@@ -746,12 +687,7 @@ export default function App() {
           <AdminApplications token={token} />
 
           {profileOpen && (
-            <Profile
-              token={token}
-              user={user}
-              onClose={() => setProfileOpen(false)}
-              onUserUpdated={handleUserUpdated}
-            />
+            <Profile token={token} user={user} onClose={() => setProfileOpen(false)} onUserUpdated={handleUserUpdated} />
           )}
         </div>
       </div>
@@ -764,86 +700,35 @@ export default function App() {
         <div className="max-w-6xl mx-auto space-y-8">
           <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">
-                FairSplit
-              </h1>
-              <p className="text-sm text-slate-400 mt-1">
-                Business Owner Portal
-              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
+              <p className="text-sm text-slate-400 mt-1">Business Owner Portal</p>
               <p className="text-xs text-slate-500 mt-1">
                 Signed in as {user?.username || user?.email}
               </p>
             </div>
-
             <div className="flex items-center gap-3">
-              <NotificationBell
-                notifications={notifications}
-                onMarkRead={handleMarkNotificationRead}
-                showInvitations={false}
-              />
-
-              <button
-                type="button"
-                onClick={() => setProfileOpen(true)}
-                className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
-              >
-                Profile
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
-              >
-                Log Out
-              </button>
+              <NotificationBell notifications={notifications} onMarkRead={handleMarkNotificationRead} showInvitations={false} />
+              <button onClick={() => setProfileOpen(true)} className="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Profile</button>
+              <button onClick={handleLogout} className="text-xs px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Log Out</button>
             </div>
           </header>
 
           <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setView("business-orders")}
-              className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap transition ${
-                view === "business-orders"
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-white"
-              }`}
-            >
-              Business Orders
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setView("marketplace")}
-              className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap transition ${
-                view === "marketplace"
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-white"
-              }`}
-            >
-              Marketplace
-            </button>
+            {[
+              ["business-orders", "Business Orders"],
+              ["marketplace", "Marketplace"],
+            ].map(([id, label]) => (
+              <button key={id} onClick={() => setView(id)} className={`pb-3 px-4 text-sm border-b-2 whitespace-nowrap ${view === id ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>
+                {label}
+              </button>
+            ))}
           </nav>
 
-          {view === "business-orders" && (
-            <BusinessOrders token={token} />
-          )}
-
-          {view === "marketplace" && (
-            <Marketplace
-              token={token}
-              onAddToAmbagan={handleAddListingToAmbagan}
-            />
-          )}
+          {view === "business-orders" && <BusinessOrders token={token} />}
+          {view === "marketplace" && <Marketplace token={token} onAddToAmbagan={handleAddListingToAmbagan} />}
 
           {profileOpen && (
-            <Profile
-              token={token}
-              user={user}
-              onClose={() => setProfileOpen(false)}
-              onUserUpdated={handleUserUpdated}
-            />
+            <Profile token={token} user={user} onClose={() => setProfileOpen(false)} onUserUpdated={handleUserUpdated} />
           )}
         </div>
       </div>
@@ -855,84 +740,46 @@ export default function App() {
       <div className="max-w-5xl mx-auto space-y-8">
         <header className="relative z-40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-5">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">
-              FairSplit
-            </h1>
-
+            <h1 className="text-3xl font-bold tracking-tight text-white">FairSplit</h1>
             <p className="text-sm text-slate-400 mt-1">
-              Signed in as{" "}
-              <strong className="text-slate-200">
-                {user?.username || user?.name}
-              </strong>
-              {user?.username && (
-                <span className="text-indigo-400">
-                  {" "}(@{user.username})
-                </span>
-              )}
+              Signed in as <strong className="text-slate-200">{user?.username || user?.name}</strong>
+              {user?.username && <span className="text-indigo-400"> (@{user.username})</span>}
             </p>
           </div>
-
           <div className="flex items-center gap-2 flex-wrap">
-            <NotificationBell
-              notifications={notifications}
-              onMarkRead={handleMarkNotificationRead}
-              invitations={invitations}
-              onRespondInvitation={handleRespondToInvitation}
-              showInvitations={true}
-            />
-
-            <button
-              type="button"
-              onClick={() => setProfileOpen(true)}
-              className="text-xs px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
-            >
-              Profile
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-xs px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer"
-            >
-              Log Out
-            </button>
+            <NotificationBell notifications={notifications} onMarkRead={handleMarkNotificationRead} invitations={invitations} onRespondInvitation={handleRespondToInvitation} showInvitations={true} />
+            <button onClick={() => setProfileOpen(true)} className="text-xs px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Profile</button>
+            <button onClick={handleLogout} className="text-xs px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Log Out</button>
           </div>
         </header>
 
         <nav className="flex gap-2 border-b border-slate-800 overflow-x-auto">
           {USER_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setView(tab.id)}
-              className={`pb-3 px-3 text-sm border-b-2 transition cursor-pointer whitespace-nowrap ${
-                view === tab.id
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-white"
-              }`}
-            >
+            <button key={tab.id} onClick={() => setView(tab.id)} className={`pb-3 px-3 text-sm border-b-2 transition whitespace-nowrap ${view === tab.id ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>
               {tab.label}
-
               {tab.id === "friends" && incomingRequests.length > 0 && (
-                <span className="ml-2 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">
-                  {incomingRequests.length}
-                </span>
+                <span className="ml-2 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">{incomingRequests.length}</span>
               )}
             </button>
           ))}
         </nav>
 
-        {view === "completed-payments" && (
-          <CompletedPayments token={token} />
-        )}
+        {view === "completed-payments" && <CompletedPayments token={token} />}
 
         {view === "overview" && (
           <>
-            <SummaryCards
-              totalShared={totalShared}
-              totalCollected={totalCollected}
-              totalPending={totalPending}
-            />
+            <SummaryCards totalShared={totalShared} totalCollected={totalCollected} totalPending={totalPending} />
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleClearDashboard}
+                className="text-sm px-4 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition"
+              >
+                <span className="mr-2">✕</span>
+                Clear Dashboard
+              </button>
+            </div>
 
             <BalancesSection memberBalances={memberBalances} />
           </>
@@ -967,7 +814,6 @@ export default function App() {
               onCancelEdit={resetForm}
               selectedListing={selectedListing}
             />
-
             <ExpensesList
               expenses={activeExpenses}
               loading={loading}
@@ -989,11 +835,7 @@ export default function App() {
 
         {view === "friends" && (
           <>
-            <FriendRequests
-              requests={incomingRequests}
-              onRespond={handleRespondToRequest}
-            />
-
+            <FriendRequests requests={incomingRequests} onRespond={handleRespondToRequest} />
             <FriendsSection
               token={token}
               friends={friends}
@@ -1003,10 +845,7 @@ export default function App() {
                 loadIncomingRequests();
               }}
               onPickFriend={(friend) => {
-                handleAddMember(
-                  friend.username || friend.name || "",
-                  friend.friendUserId
-                );
+                handleAddMember(friend.username || friend.name || "", friend.friendUserId);
                 setView("bills");
               }}
             />
@@ -1014,19 +853,15 @@ export default function App() {
         )}
 
         {view === "marketplace" && (
-          <Marketplace
-            token={token}
-            onAddToAmbagan={handleAddListingToAmbagan}
-          />
+          <Marketplace token={token} onAddToAmbagan={handleAddListingToAmbagan} />
         )}
 
         {profileOpen && (
-          <Profile
-            token={token}
-            user={user}
-            onClose={() => setProfileOpen(false)}
-            onUserUpdated={handleUserUpdated}
-          />
+          <Profile token={token} user={user} onClose={() => setProfileOpen(false)} onUserUpdated={handleUserUpdated} />
+        )}
+
+        {error && (
+          <p className="text-sm text-red-400">{error}</p>
         )}
       </div>
     </div>
